@@ -4,7 +4,10 @@ import { canAccountUseOperator } from '@/libs/operator/methods';
 import { KeyShares } from '@/libs/ssv-keys/KeyShares/KeyShares';
 import { KeySharesItem } from '@/libs/ssv-keys/KeyShares/KeySharesItem';
 import type { IKeySharesPartialPayload } from '@/libs/ssv-keys/interfaces';
-import type { MainnetEvent, ValidatorAddedEvent } from '@/types/contract-interactions';
+import type {
+  MainnetEvent,
+  ValidatorAddedEvent,
+} from '@/types/contract-interactions';
 import type { Operator } from '@/types/operator';
 import {
   ensureNoKeysharesErrors,
@@ -12,7 +15,7 @@ import {
   KeysharesValidationError,
   KeysharesValidationErrors,
   validateConsistentOperatorIds,
-  validateConsistentOperatorPublicKeys
+  validateConsistentOperatorPublicKeys,
 } from '@/utils/keyshares';
 import { sortNumbers } from '@/utils/number';
 import { isEqual } from 'lodash-es';

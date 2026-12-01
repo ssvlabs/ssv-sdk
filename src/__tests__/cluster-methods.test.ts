@@ -81,9 +81,10 @@ const mockPublicClient = {
 };
 
 const mockApi = {
-  getCluster: vi
-    .fn()
-    .mockImplementation(async () => ({ blockNumber: 1, cluster: mockClusterFromApi })),
+  getCluster: vi.fn().mockImplementation(async () => ({
+    blockNumber: 1,
+    cluster: mockClusterFromApi,
+  })),
   getOwnerNonce: vi
     .fn()
     .mockImplementation(async () => ({ blockNumber: 0, nonce: 1 })),

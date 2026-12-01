@@ -62,8 +62,7 @@ export const getClusterBalance = async (
 
   const cumulativeNetworkFee =
     networkFeeIndex +
-    (BigInt(query.blockNumber) - networkFeeIndexBlockNumber) *
-      networkFee -
+    (BigInt(query.blockNumber) - networkFeeIndexBlockNumber) * networkFee -
     BigInt(query.cluster.networkFeeIndex) * scallingCoefficient;
 
   const cumulativeOperatorFee = query.operators.reduce(
@@ -76,8 +75,7 @@ export const getClusterBalance = async (
       return (
         acc +
         BigInt(feeIndex) +
-        (BigInt(query.blockNumber) - BigInt(feeIndexBlockNumber)) *
-          BigInt(fee)
+        (BigInt(query.blockNumber) - BigInt(feeIndexBlockNumber)) * BigInt(fee)
       );
     },
     -BigInt(query.cluster.index) * scallingCoefficient,

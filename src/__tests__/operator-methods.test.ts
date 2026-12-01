@@ -63,7 +63,9 @@ const mockConfig = {
 
 // Mock operator data
 const createMockOperator = (
-  overrides?: Partial<NonNullable<Awaited<ReturnType<typeof getOperator>>['operator']>>,
+  overrides?: Partial<
+    NonNullable<Awaited<ReturnType<typeof getOperator>>['operator']>
+  >,
 ) => ({
   id: mockOperatorId,
   publicKey:
