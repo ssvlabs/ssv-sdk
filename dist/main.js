@@ -26,7 +26,7 @@ const config = require("./config-D2FqSbHy.js");
 const lodashEs = require("lodash-es");
 const viem = require("viem");
 const graphqlRequest = require("graphql-request");
-const KeyShares = require("./KeyShares-Bk9uzOlK.js");
+const KeyShares = require("./KeyShares-VvUXAbl_.js");
 var ClusterFeeAssetTypes = /* @__PURE__ */ ((ClusterFeeAssetTypes2) => {
   ClusterFeeAssetTypes2["ETH"] = "ETH";
   ClusterFeeAssetTypes2["SSV"] = "SSV";
@@ -59,7 +59,10 @@ const getSnapshotBlockNumber = (response) => {
       "Subgraph endpoint must support _meta.block.number for snapshot-aware SDK reads."
     );
   }
-  return requireSafeNumber(response._meta.block.number, "snapshot block number");
+  return requireSafeNumber(
+    response._meta.block.number,
+    "snapshot block number"
+  );
 };
 const mapOperator = (operator) => ({
   ...operator,
@@ -6975,10 +6978,7 @@ const calcDepositFromRunway = async (config$1, { clusterId, runway }) => {
 };
 const createUtils = (config2) => ({
   generateKeyShares,
-  writeKeysharesFile: writeKeysharesFile.bind(
-    null,
-    config2
-  ),
+  writeKeysharesFile: writeKeysharesFile.bind(null, config2),
   validateKeysharesJSON,
   validateSharesPreRegistration: validateSharesPreRegistration.bind(
     null,
