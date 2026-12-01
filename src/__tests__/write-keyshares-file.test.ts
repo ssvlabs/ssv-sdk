@@ -54,7 +54,8 @@ describe('writeKeysharesFile', () => {
     const content = JSON.parse(await readFile(targetPath, 'utf-8'));
 
     expect(config.api.getOperators).toHaveBeenCalledWith({
-      operatorIds: mockKeySharesItemWithOperators.payload.operatorIds.map(String),
+      operatorIds:
+        mockKeySharesItemWithOperators.payload.operatorIds.map(String),
     });
     expect(content).toMatchObject({
       version: 'v1.1.0',

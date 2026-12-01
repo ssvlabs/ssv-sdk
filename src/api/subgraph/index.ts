@@ -66,13 +66,19 @@ const getSnapshotBlockNumber = (response: {
     };
   } | null;
 }) => {
-  if (response._meta?.block.number === null || typeof response._meta?.block.number === 'undefined') {
+  if (
+    response._meta?.block.number === null ||
+    typeof response._meta?.block.number === 'undefined'
+  ) {
     throw new Error(
       'Subgraph endpoint must support _meta.block.number for snapshot-aware SDK reads.',
     );
   }
 
-  return requireSafeNumber(response._meta.block.number, 'snapshot block number');
+  return requireSafeNumber(
+    response._meta.block.number,
+    'snapshot block number',
+  );
 };
 
 const mapOperator = <
@@ -91,9 +97,7 @@ const mapOperator = <
   whitelisted: operator.whitelisted.map((v) => v.id),
 });
 
-const withSnapshotBlock = <
-  R,
->(
+const withSnapshotBlock = <R>(
   response: {
     _meta?: {
       block: {
@@ -193,7 +197,10 @@ export const getOperator = async (
 ): Promise<
   SnapshotResult<{
     operator:
-      | (Omit<NonNullable<GetOperatorQuery['operator']>, 'publicKey' | 'whitelisted'> & {
+      | (Omit<
+          NonNullable<GetOperatorQuery['operator']>,
+          'publicKey' | 'whitelisted'
+        > & {
           publicKey: string;
           whitelisted: Address[];
         })
@@ -215,7 +222,9 @@ export const getOperators = async (
   args: GetOperatorsQueryVariables,
 ): Promise<
   SnapshotResult<{
-    operators: ReturnType<typeof mapOperator<NonNullable<GetOperatorsQuery['operators'][number]>>>[];
+    operators: ReturnType<
+      typeof mapOperator<NonNullable<GetOperatorsQuery['operators'][number]>>
+    >[];
   }>
 > => {
   const response = await client.request<GetOperatorsQuery>(

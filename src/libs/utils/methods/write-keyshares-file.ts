@@ -1,5 +1,5 @@
 import type { ConfigReturnType } from '@/config';
-import { KeySharesItem } from '@/libs/ssv-keys/KeyShares/KeySharesItem';
+import type { KeySharesItem } from '@/libs/ssv-keys/KeyShares/KeySharesItem';
 import type {
   IKeySharesPartialData,
   IKeySharesPartialPayload,

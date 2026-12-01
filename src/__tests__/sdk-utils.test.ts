@@ -118,7 +118,9 @@ const mockConfig = {
     getOperators: vi
       .fn()
       .mockResolvedValue({ blockNumber: 1, operators: mockOperators }),
-    getValidator: vi.fn().mockResolvedValue({ blockNumber: 1, validator: null }),
+    getValidator: vi
+      .fn()
+      .mockResolvedValue({ blockNumber: 1, validator: null }),
     getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: 833 }),
     getClusterBalance: vi.fn().mockResolvedValue(mockClusterBalanceData),
   },

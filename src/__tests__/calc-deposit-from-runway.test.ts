@@ -109,7 +109,11 @@ describe('calcDepositFromRunway', () => {
     const { calcDepositFromRunway } =
       await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig({
-      api: { getCluster: vi.fn().mockResolvedValue({ blockNumber: 1, cluster: null }) },
+      api: {
+        getCluster: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, cluster: null }),
+      },
     } as unknown as Partial<ConfigReturnType>);
 
     await expect(
@@ -121,7 +125,11 @@ describe('calcDepositFromRunway', () => {
     const { calcDepositFromRunway } =
       await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig({
-      api: { getOperators: vi.fn().mockResolvedValue({ blockNumber: 1, operators: null }) },
+      api: {
+        getOperators: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, operators: null }),
+      },
     } as unknown as Partial<ConfigReturnType>);
 
     await expect(
@@ -133,7 +141,11 @@ describe('calcDepositFromRunway', () => {
     const { calcDepositFromRunway } =
       await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig({
-      api: { getDaoValues: vi.fn().mockResolvedValue({ blockNumber: 1, daovalues: null }) },
+      api: {
+        getDaoValues: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, daovalues: null }),
+      },
     } as unknown as Partial<ConfigReturnType>);
 
     await expect(

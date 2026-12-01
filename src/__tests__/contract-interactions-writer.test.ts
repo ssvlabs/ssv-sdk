@@ -16,9 +16,11 @@ describe('createWriter', () => {
         account,
       },
     });
-    const writeContract = vi.fn().mockResolvedValue(
-      '0x1234567890123456789012345678901234567890123456789012345678901234',
-    );
+    const writeContract = vi
+      .fn()
+      .mockResolvedValue(
+        '0x1234567890123456789012345678901234567890123456789012345678901234',
+      );
 
     const writer = createWriter<'setter'>({
       abi: [
