@@ -7,9 +7,7 @@ import type {
 import { OperatorsCountsMismatchError } from '../../../exceptions/operator';
 
 @ValidatorConstraint({ name: 'matchLength', async: false })
-export class MatchLengthValidatorConstraint
-  implements ValidatorConstraintInterface
-{
+export class MatchLengthValidatorConstraint implements ValidatorConstraintInterface {
   validate(value: any, args: ValidationArguments) {
     const [relatedPropertyName, customError] = args.constraints;
     const relatedLength = (args.object as any)[relatedPropertyName].length;

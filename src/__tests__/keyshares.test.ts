@@ -31,7 +31,9 @@ const mockConfig = {
   },
   api: {
     getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: 833 }),
-    getValidator: vi.fn().mockResolvedValue({ blockNumber: 1, validator: null }),
+    getValidator: vi
+      .fn()
+      .mockResolvedValue({ blockNumber: 1, validator: null }),
     getOperators: vi.fn().mockResolvedValue({
       blockNumber: 1,
       operators: mockFetchedOperators.map(
@@ -71,9 +73,8 @@ describe('Keyshares', async () => {
   });
 
   it('can validate valid keyshares', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const result = await validateSharesPreRegistration(mockConfig, {
       operatorIds: mockOperators.ids.map(String),
@@ -86,9 +87,8 @@ describe('Keyshares', async () => {
   });
 
   it('uses explicit ownerAddress during pre-registration validation', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const ownerAddress = valid_keyshares.shares[0].data
       .ownerAddress as `0x${string}`;
@@ -100,7 +100,9 @@ describe('Keyshares', async () => {
       },
       api: {
         ...mockConfig.api,
-        getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: 833 }),
+        getOwnerNonce: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, nonce: 833 }),
       },
     }) as unknown as ConfigReturnType;
 
@@ -117,15 +119,18 @@ describe('Keyshares', async () => {
   });
 
   it('can validate payload-only keyshares without nonce checks', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const payloadConfig = merge({}, mockConfig, {
       api: {
         ...mockConfig.api,
-        getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: 833 }),
-        getValidator: vi.fn().mockResolvedValue({ blockNumber: 1, validator: null }),
+        getOwnerNonce: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, nonce: 833 }),
+        getValidator: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, validator: null }),
       },
     } satisfies Partial<ConfigReturnType>);
 
@@ -144,15 +149,18 @@ describe('Keyshares', async () => {
   });
 
   it('should throw for payload operator mismatch', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const payloadConfig = merge({}, mockConfig, {
       api: {
         ...mockConfig.api,
-        getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: 833 }),
-        getValidator: vi.fn().mockResolvedValue({ blockNumber: 1, validator: null }),
+        getOwnerNonce: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, nonce: 833 }),
+        getValidator: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, validator: null }),
       },
     } satisfies Partial<ConfigReturnType>);
 
@@ -170,14 +178,15 @@ describe('Keyshares', async () => {
   });
 
   it('should throw for invalid nonce', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const invalidNonceConfig = merge({}, mockConfig, {
       api: {
         ...mockConfig.api,
-        getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: 832 }),
+        getOwnerNonce: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, nonce: 832 }),
       },
     } satisfies Partial<ConfigReturnType>);
 
@@ -190,14 +199,15 @@ describe('Keyshares', async () => {
   });
 
   it('should throw for no nonce', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const noNonceConfig = merge({}, mockConfig, {
       api: {
         ...mockConfig.api,
-        getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: undefined }),
+        getOwnerNonce: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, nonce: undefined }),
       },
     } satisfies Partial<ConfigReturnType>);
 
@@ -210,14 +220,15 @@ describe('Keyshares', async () => {
   });
 
   it('should take into account registered validators', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const registeredValidatorsConfig = merge({}, mockConfig, {
       api: {
         ...mockConfig.api,
-        getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: 833 }),
+        getOwnerNonce: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, nonce: 833 }),
         getValidator: vi.fn().mockImplementation(({ id }) => {
           // return true for the last validator as if it is registered
           return Promise.resolve({
@@ -245,14 +256,15 @@ describe('Keyshares', async () => {
   });
 
   it('should throw if every validator is registered', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const registeredValidatorsConfig = merge({}, mockConfig, {
       api: {
         ...mockConfig.api,
-        getOwnerNonce: vi.fn().mockResolvedValue({ blockNumber: 1, nonce: 833 }),
+        getOwnerNonce: vi
+          .fn()
+          .mockResolvedValue({ blockNumber: 1, nonce: 833 }),
         getValidator: vi
           .fn()
           .mockResolvedValue({ blockNumber: 1, validator: { id: '0x1' } }),
@@ -268,9 +280,8 @@ describe('Keyshares', async () => {
   });
 
   it('should throw when validator lookup fails', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const unavailableSubgraphConfig = merge({}, mockConfig, {
       api: {
@@ -330,9 +341,8 @@ describe('Keyshares', async () => {
   });
 
   it('should throw when operator is private and account is not whitelisted', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const privateOperatorConfig = merge({}, mockConfig, {
       api: {

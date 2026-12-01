@@ -9,9 +9,7 @@ import {
 } from '@/libs/ssv-keys/exceptions/operator';
 
 @ValidatorConstraint({ name: 'uniqueList', async: false })
-export class OpeatorsListValidatorConstraint
-  implements ValidatorConstraintInterface
-{
+export class OpeatorsListValidatorConstraint implements ValidatorConstraintInterface {
   validate(operatorsList: any) {
     const operatorIds = new Set(),
       operatorPublicKeys = new Set();

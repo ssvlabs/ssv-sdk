@@ -9,9 +9,7 @@ import { OwnerAddressFormatError } from '../../../exceptions/keystore';
 
 /* Try to validate ethereum owner address. */
 @ValidatorConstraint({ name: 'ownerAddress', async: false })
-export class OwnerAddressValidatorConstraint
-  implements ValidatorConstraintInterface
-{
+export class OwnerAddressValidatorConstraint implements ValidatorConstraintInterface {
   validate(value: any) {
     try {
       getAddress(value);

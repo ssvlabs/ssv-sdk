@@ -182,7 +182,7 @@ export const canAccountUseOperator = async (
 
   const hasExternalContract = Boolean(
     operator.whitelistedContract &&
-      operator.whitelistedContract !== zeroAddress,
+    operator.whitelistedContract !== zeroAddress,
   );
 
   if (!hasExternalContract) return false;

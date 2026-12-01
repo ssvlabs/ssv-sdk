@@ -103,7 +103,8 @@ describe('createWriter receipt event parsing', () => {
       'Approval',
     ]);
     expect(
-      receipt.events.find((event) => event.eventName === 'Approval')?.args.value,
+      receipt.events.find((event) => event.eventName === 'Approval')?.args
+        .value,
     ).toBe(10n);
   });
 });

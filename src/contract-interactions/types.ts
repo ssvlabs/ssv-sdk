@@ -129,8 +129,8 @@ export type ReadProps = {
 export type ContractNames = Prettify<keyof Contracts>;
 export type WriterFunctions<
   ContractName extends ContractNames,
-  Fns extends
-    Contracts[ContractName]['writeFunctions'] = Contracts[ContractName]['writeFunctions'],
+  Fns extends Contracts[ContractName]['writeFunctions'] =
+    Contracts[ContractName]['writeFunctions'],
 > = {
   [K in Fns as K['name']]: K['inputs'] extends readonly []
     ? {
@@ -185,8 +185,8 @@ export type WriterFunctions<
 
 export type ReaderFunctions<
   ContractName extends keyof Contracts,
-  Fns extends
-    Contracts[ContractName]['readFunctions'] = Contracts[ContractName]['readFunctions'],
+  Fns extends Contracts[ContractName]['readFunctions'] =
+    Contracts[ContractName]['readFunctions'],
 > = {
   [K in Fns as K['name']]: K['inputs'] extends readonly []
     ? () => Promise<

@@ -10,9 +10,7 @@ import { KeySharesAbiDecodeError } from '@/libs/ssv-keys/exceptions/keyshares';
 
 /* Try to BLS deserialize validator public key. */
 @ValidatorConstraint({ name: 'encryptedKey', async: false })
-export class EncryptedKeyValidatorConstraint
-  implements ValidatorConstraintInterface
-{
+export class EncryptedKeyValidatorConstraint implements ValidatorConstraintInterface {
   validate(value: any) {
     let keyWithError = '';
     try {

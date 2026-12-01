@@ -8,9 +8,7 @@ import { BLSDeserializeError } from '@/libs/ssv-keys/exceptions/bls';
 
 /* Try to BLS deserialize validator public key. */
 @ValidatorConstraint({ name: 'publicKey', async: true })
-export class PublicKeyValidatorConstraint
-  implements ValidatorConstraintInterface
-{
+export class PublicKeyValidatorConstraint implements ValidatorConstraintInterface {
   async validate(value: any) {
     try {
       if (typeof value === 'string') {

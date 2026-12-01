@@ -7,6 +7,9 @@
 vite.config.ts
 vitest.config.ts
 
+# Generated GraphQL client barrel
+/src/graphql/index.ts
+
 
 **/*.md
 
