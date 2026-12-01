@@ -85,9 +85,8 @@ const createMockConfig = (overrides?: Partial<ConfigReturnType>) =>
 
 describe('calcDepositFromRunway', () => {
   it('should calculate the deposit amount for a given runway', async () => {
-    const { calcDepositFromRunway } = await import(
-      '../libs/utils/methods/calc-deposit-from-runway'
-    );
+    const { calcDepositFromRunway } =
+      await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig();
 
     const result = await calcDepositFromRunway(config, {
@@ -107,9 +106,8 @@ describe('calcDepositFromRunway', () => {
   });
 
   it('should throw when cluster is not found', async () => {
-    const { calcDepositFromRunway } = await import(
-      '../libs/utils/methods/calc-deposit-from-runway'
-    );
+    const { calcDepositFromRunway } =
+      await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig({
       api: { getCluster: vi.fn().mockResolvedValue({ blockNumber: 1, cluster: null }) },
     } as unknown as Partial<ConfigReturnType>);
@@ -120,9 +118,8 @@ describe('calcDepositFromRunway', () => {
   });
 
   it('should throw when operators are not found', async () => {
-    const { calcDepositFromRunway } = await import(
-      '../libs/utils/methods/calc-deposit-from-runway'
-    );
+    const { calcDepositFromRunway } =
+      await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig({
       api: { getOperators: vi.fn().mockResolvedValue({ blockNumber: 1, operators: null }) },
     } as unknown as Partial<ConfigReturnType>);
@@ -133,9 +130,8 @@ describe('calcDepositFromRunway', () => {
   });
 
   it('should throw when DAO values are not found', async () => {
-    const { calcDepositFromRunway } = await import(
-      '../libs/utils/methods/calc-deposit-from-runway'
-    );
+    const { calcDepositFromRunway } =
+      await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig({
       api: { getDaoValues: vi.fn().mockResolvedValue({ blockNumber: 1, daovalues: null }) },
     } as unknown as Partial<ConfigReturnType>);
@@ -146,9 +142,8 @@ describe('calcDepositFromRunway', () => {
   });
 
   it('should sum operator fees correctly', async () => {
-    const { calcDepositFromRunway } = await import(
-      '../libs/utils/methods/calc-deposit-from-runway'
-    );
+    const { calcDepositFromRunway } =
+      await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig();
 
     const result = await calcDepositFromRunway(config, {
@@ -160,9 +155,8 @@ describe('calcDepositFromRunway', () => {
   });
 
   it('should return higher total for longer runway', async () => {
-    const { calcDepositFromRunway } = await import(
-      '../libs/utils/methods/calc-deposit-from-runway'
-    );
+    const { calcDepositFromRunway } =
+      await import('../libs/utils/methods/calc-deposit-from-runway');
 
     const shortRunwayResult = await calcDepositFromRunway(createMockConfig(), {
       clusterId: 'cluster-1',
@@ -178,9 +172,8 @@ describe('calcDepositFromRunway', () => {
   });
 
   it('should handle fractional runway days', async () => {
-    const { calcDepositFromRunway } = await import(
-      '../libs/utils/methods/calc-deposit-from-runway'
-    );
+    const { calcDepositFromRunway } =
+      await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig();
 
     const result = await calcDepositFromRunway(config, {
@@ -192,9 +185,8 @@ describe('calcDepositFromRunway', () => {
   });
 
   it('should use feeSSV for SSV clusters', async () => {
-    const { calcDepositFromRunway } = await import(
-      '../libs/utils/methods/calc-deposit-from-runway'
-    );
+    const { calcDepositFromRunway } =
+      await import('../libs/utils/methods/calc-deposit-from-runway');
     const config = createMockConfig({
       api: {
         getCluster: vi.fn().mockResolvedValue({

@@ -144,9 +144,8 @@ describe('SDK Utils', () => {
 
   describe('getOperatorCapacity', () => {
     it('should return operator capacity', async () => {
-      const { getOperatorCapacity } = await import(
-        '../libs/utils/methods/methods'
-      );
+      const { getOperatorCapacity } =
+        await import('../libs/utils/methods/methods');
 
       const result = await getOperatorCapacity(mockConfig, '1');
 
@@ -158,9 +157,8 @@ describe('SDK Utils', () => {
     });
 
     it('should return 0 for non-existent operator', async () => {
-      const { getOperatorCapacity } = await import(
-        '../libs/utils/methods/methods'
-      );
+      const { getOperatorCapacity } =
+        await import('../libs/utils/methods/methods');
 
       mockApi.getOperator.mockResolvedValue({ blockNumber: 1, operator: null });
 
@@ -181,9 +179,8 @@ describe('SDK Utils', () => {
 
   describe('getClusterBalance', () => {
     it('should calculate cluster balance and operational runway', async () => {
-      const { getClusterBalance } = await import(
-        '../libs/utils/methods/get-cluster-balance'
-      );
+      const { getClusterBalance } =
+        await import('../libs/utils/methods/get-cluster-balance');
 
       const result = await getClusterBalance(mockConfig, {
         operatorIds: mockOperatorIds,
@@ -200,9 +197,8 @@ describe('SDK Utils', () => {
     });
 
     it('should throw error when cluster data is missing', async () => {
-      const { getClusterBalance } = await import(
-        '../libs/utils/methods/get-cluster-balance'
-      );
+      const { getClusterBalance } =
+        await import('../libs/utils/methods/get-cluster-balance');
 
       const noClusterConfig = merge({}, mockConfig, {
         api: {
@@ -222,9 +218,8 @@ describe('SDK Utils', () => {
     });
 
     it('should use fee fields for SSV clusters', async () => {
-      const { getClusterBalance } = await import(
-        '../libs/utils/methods/get-cluster-balance'
-      );
+      const { getClusterBalance } =
+        await import('../libs/utils/methods/get-cluster-balance');
 
       const ssvClusterConfig = merge({}, mockConfig, {
         api: {
@@ -273,9 +268,8 @@ describe('SDK Utils', () => {
     });
 
     it('should use explicit ownerAddress for clusterId derivation', async () => {
-      const { getClusterBalance } = await import(
-        '../libs/utils/methods/get-cluster-balance'
-      );
+      const { getClusterBalance } =
+        await import('../libs/utils/methods/get-cluster-balance');
 
       const ownerAddress = '0x1234567890123456789012345678901234567890';
 

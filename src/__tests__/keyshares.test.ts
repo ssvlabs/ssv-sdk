@@ -71,9 +71,8 @@ describe('Keyshares', async () => {
   });
 
   it('can validate valid keyshares', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const result = await validateSharesPreRegistration(mockConfig, {
       operatorIds: mockOperators.ids.map(String),
@@ -86,9 +85,8 @@ describe('Keyshares', async () => {
   });
 
   it('uses explicit ownerAddress during pre-registration validation', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const ownerAddress = valid_keyshares.shares[0].data
       .ownerAddress as `0x${string}`;
@@ -117,9 +115,8 @@ describe('Keyshares', async () => {
   });
 
   it('can validate payload-only keyshares without nonce checks', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const payloadConfig = merge({}, mockConfig, {
       api: {
@@ -144,9 +141,8 @@ describe('Keyshares', async () => {
   });
 
   it('should throw for payload operator mismatch', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const payloadConfig = merge({}, mockConfig, {
       api: {
@@ -170,9 +166,8 @@ describe('Keyshares', async () => {
   });
 
   it('should throw for invalid nonce', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const invalidNonceConfig = merge({}, mockConfig, {
       api: {
@@ -190,9 +185,8 @@ describe('Keyshares', async () => {
   });
 
   it('should throw for no nonce', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const noNonceConfig = merge({}, mockConfig, {
       api: {
@@ -210,9 +204,8 @@ describe('Keyshares', async () => {
   });
 
   it('should take into account registered validators', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const registeredValidatorsConfig = merge({}, mockConfig, {
       api: {
@@ -245,9 +238,8 @@ describe('Keyshares', async () => {
   });
 
   it('should throw if every validator is registered', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const registeredValidatorsConfig = merge({}, mockConfig, {
       api: {
@@ -268,9 +260,8 @@ describe('Keyshares', async () => {
   });
 
   it('should throw when validator lookup fails', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const unavailableSubgraphConfig = merge({}, mockConfig, {
       api: {
@@ -330,9 +321,8 @@ describe('Keyshares', async () => {
   });
 
   it('should throw when operator is private and account is not whitelisted', async () => {
-    const { validateSharesPreRegistration } = await import(
-      '../libs/utils/methods'
-    );
+    const { validateSharesPreRegistration } =
+      await import('../libs/utils/methods');
 
     const privateOperatorConfig = merge({}, mockConfig, {
       api: {

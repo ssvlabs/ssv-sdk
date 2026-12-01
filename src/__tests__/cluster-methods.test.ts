@@ -120,9 +120,8 @@ const mockConfig = {
 describe('Cluster Methods', () => {
   describe('registerValidators', () => {
     it('should register a single validator', async () => {
-      const { registerValidators } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { registerValidators } =
+        await import('../libs/cluster/methods/register-validators');
 
       const result = await registerValidators(mockConfig, {
         args: {
@@ -148,9 +147,8 @@ describe('Cluster Methods', () => {
     });
 
     it('should bulk register multiple validators', async () => {
-      const { registerValidators } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { registerValidators } =
+        await import('../libs/cluster/methods/register-validators');
 
       const mockKeyshares = [
         mockKeysharePayload,
@@ -185,9 +183,8 @@ describe('Cluster Methods', () => {
     });
 
     it('should throw error for invalid operator count', async () => {
-      const { registerValidators } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { registerValidators } =
+        await import('../libs/cluster/methods/register-validators');
 
       const invalidKeyshare = {
         ...mockKeysharePayload,
@@ -205,9 +202,8 @@ describe('Cluster Methods', () => {
     });
 
     it('should throw error when exceeding validator limit', async () => {
-      const { registerValidators } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { registerValidators } =
+        await import('../libs/cluster/methods/register-validators');
 
       // Create 11 keyshares (limit is 10)
       const mockKeyshares = Array(11).fill(mockKeysharePayload);
@@ -225,9 +221,8 @@ describe('Cluster Methods', () => {
     });
 
     it('should build raw tx data using explicit ownerAddress', async () => {
-      const { registerValidatorsRawData } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { registerValidatorsRawData } =
+        await import('../libs/cluster/methods/register-validators');
 
       const getTransactionData = vi.fn().mockReturnValue('0xbeef');
       (
@@ -250,9 +245,8 @@ describe('Cluster Methods', () => {
     });
 
     it('should validate shares post registration', async () => {
-      const { validateSharesPostRegistration } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { validateSharesPostRegistration } =
+        await import('../libs/cluster/methods/register-validators');
 
       mockPublicClient.getContractEvents.mockImplementation(async () => [
         {
@@ -277,9 +271,8 @@ describe('Cluster Methods', () => {
     });
 
     it('should validate post-registration using explicit ownerAddress', async () => {
-      const { validateSharesPostRegistration } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { validateSharesPostRegistration } =
+        await import('../libs/cluster/methods/register-validators');
 
       mockPublicClient.getContractEvents.mockImplementation(async () => [
         {
@@ -310,9 +303,8 @@ describe('Cluster Methods', () => {
     });
 
     it('should throw error when no validator added events found', async () => {
-      const { validateSharesPostRegistration } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { validateSharesPostRegistration } =
+        await import('../libs/cluster/methods/register-validators');
 
       mockPublicClient.getContractEvents.mockImplementation(async () => []);
 
@@ -324,9 +316,8 @@ describe('Cluster Methods', () => {
     });
 
     it('should throw error when owner nonce is undefined', async () => {
-      const { validateSharesPostRegistration } = await import(
-        '../libs/cluster/methods/register-validators'
-      );
+      const { validateSharesPostRegistration } =
+        await import('../libs/cluster/methods/register-validators');
 
       mockApi.getOwnerNonce.mockImplementation(async () => undefined);
 
@@ -340,9 +331,8 @@ describe('Cluster Methods', () => {
 
   describe('removeValidators', () => {
     it('should remove validators', async () => {
-      const { removeValidators } = await import(
-        '../libs/cluster/methods/remove-validators'
-      );
+      const { removeValidators } =
+        await import('../libs/cluster/methods/remove-validators');
 
       const result = await removeValidators(mockConfig, {
         args: {
@@ -366,9 +356,8 @@ describe('Cluster Methods', () => {
 
   describe('exitValidators', () => {
     it('should exit validators', async () => {
-      const { exitValidators } = await import(
-        '../libs/cluster/methods/exit-validators'
-      );
+      const { exitValidators } =
+        await import('../libs/cluster/methods/exit-validators');
 
       const result = await exitValidators(mockConfig, {
         args: {
@@ -411,9 +400,8 @@ describe('Cluster Methods', () => {
 
   describe('liquidateCluster', () => {
     it('should liquidate a cluster', async () => {
-      const { liquidateCluster } = await import(
-        '../libs/cluster/methods/liquidate-cluster'
-      );
+      const { liquidateCluster } =
+        await import('../libs/cluster/methods/liquidate-cluster');
 
       const result = await liquidateCluster(mockConfig, {
         args: {
@@ -434,9 +422,8 @@ describe('Cluster Methods', () => {
 
   describe('liquidateSSV', () => {
     it('should liquidate a cluster in SSV', async () => {
-      const { liquidateSSV } = await import(
-        '../libs/cluster/methods/liquidate-ssv'
-      );
+      const { liquidateSSV } =
+        await import('../libs/cluster/methods/liquidate-ssv');
 
       const result = await liquidateSSV(mockConfig, {
         args: {
@@ -459,9 +446,8 @@ describe('Cluster Methods', () => {
 
   describe('reactivateCluster', () => {
     it('should reactivate a cluster', async () => {
-      const { reactivateCluster } = await import(
-        '../libs/cluster/methods/reactivate-cluster'
-      );
+      const { reactivateCluster } =
+        await import('../libs/cluster/methods/reactivate-cluster');
 
       const result = await reactivateCluster(mockConfig, {
         args: {
@@ -483,9 +469,8 @@ describe('Cluster Methods', () => {
 
   describe('setFeeRecipient', () => {
     it('should set fee recipient', async () => {
-      const { setFeeRecipient } = await import(
-        '../libs/cluster/methods/set-fee-recipient'
-      );
+      const { setFeeRecipient } =
+        await import('../libs/cluster/methods/set-fee-recipient');
 
       const result = await setFeeRecipient(mockConfig, {
         args: {

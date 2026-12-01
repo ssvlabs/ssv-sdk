@@ -6,9 +6,7 @@ import type {
 import { registerDecorator, ValidatorConstraint } from 'class-validator';
 
 @ValidatorConstraint({ name: 'operatorKey', async: false })
-export class OperatorPublicKeyValidatorConstraint
-  implements ValidatorConstraintInterface
-{
+export class OperatorPublicKeyValidatorConstraint implements ValidatorConstraintInterface {
   validate(value: string) {
     return OperatorPKValidator(value);
   }

@@ -158,9 +158,8 @@ describe('Operator Methods', () => {
 
   describe('withdrawOperatorEarningsSSV', () => {
     it('should withdraw partial earnings', async () => {
-      const { withdrawOperatorEarningsSSV } = await import(
-        '../libs/operator/methods'
-      );
+      const { withdrawOperatorEarningsSSV } =
+        await import('../libs/operator/methods');
 
       const result = await withdrawOperatorEarningsSSV(mockConfig, {
         args: {
@@ -186,9 +185,8 @@ describe('Operator Methods', () => {
     });
 
     it('should withdraw all earnings when amount >= balance', async () => {
-      const { withdrawOperatorEarningsSSV } = await import(
-        '../libs/operator/methods'
-      );
+      const { withdrawOperatorEarningsSSV } =
+        await import('../libs/operator/methods');
 
       const result = await withdrawOperatorEarningsSSV(mockConfig, {
         args: {
@@ -215,9 +213,8 @@ describe('Operator Methods', () => {
 
   describe('withdrawAllVersionOperatorEarnings', () => {
     it('should withdraw all version earnings', async () => {
-      const { withdrawAllVersionOperatorEarnings } = await import(
-        '../libs/operator/methods'
-      );
+      const { withdrawAllVersionOperatorEarnings } =
+        await import('../libs/operator/methods');
 
       const result = await withdrawAllVersionOperatorEarnings(mockConfig, {
         args: {
@@ -244,9 +241,8 @@ describe('Operator Methods', () => {
     });
 
     it('should set operator whitelists for valid contract', async () => {
-      const { setOperatorWhitelists } = await import(
-        '../libs/operator/methods'
-      );
+      const { setOperatorWhitelists } =
+        await import('../libs/operator/methods');
 
       const result = await setOperatorWhitelists(mockConfig, {
         args: {
@@ -272,9 +268,8 @@ describe('Operator Methods', () => {
     });
 
     it('should throw error for invalid contract', async () => {
-      const { setOperatorWhitelists } = await import(
-        '../libs/operator/methods'
-      );
+      const { setOperatorWhitelists } =
+        await import('../libs/operator/methods');
 
       vi.mocked(
         mockConfig.contract.ssv.read.isWhitelistingContract,
@@ -299,9 +294,8 @@ describe('Operator Methods', () => {
     });
 
     it('should return true for public operator', async () => {
-      const { canAccountUseOperator } = await import(
-        '../libs/operator/methods'
-      );
+      const { canAccountUseOperator } =
+        await import('../libs/operator/methods');
 
       const result = await canAccountUseOperator(
         mockConfig,
@@ -313,9 +307,8 @@ describe('Operator Methods', () => {
     });
 
     it('should return true for whitelisted account', async () => {
-      const { canAccountUseOperator } = await import(
-        '../libs/operator/methods'
-      );
+      const { canAccountUseOperator } =
+        await import('../libs/operator/methods');
 
       const result = await canAccountUseOperator(
         mockConfig,
@@ -330,9 +323,8 @@ describe('Operator Methods', () => {
     });
 
     it('should return true for account whitelisted in contract', async () => {
-      const { canAccountUseOperator } = await import(
-        '../libs/operator/methods'
-      );
+      const { canAccountUseOperator } =
+        await import('../libs/operator/methods');
 
       const result = await canAccountUseOperator(
         mockConfig,
@@ -354,9 +346,8 @@ describe('Operator Methods', () => {
     });
 
     it('should return false for non-whitelisted account', async () => {
-      const { canAccountUseOperator } = await import(
-        '../libs/operator/methods'
-      );
+      const { canAccountUseOperator } =
+        await import('../libs/operator/methods');
 
       const result = await canAccountUseOperator(
         mockConfig,
@@ -371,9 +362,8 @@ describe('Operator Methods', () => {
     });
 
     it('should return false for null operator', async () => {
-      const { canAccountUseOperator } = await import(
-        '../libs/operator/methods'
-      );
+      const { canAccountUseOperator } =
+        await import('../libs/operator/methods');
 
       const result = await canAccountUseOperator(mockConfig, null, mockAccount);
 
@@ -381,9 +371,8 @@ describe('Operator Methods', () => {
     });
 
     it('should return false for private operator without whitelisting', async () => {
-      const { canAccountUseOperator } = await import(
-        '../libs/operator/methods'
-      );
+      const { canAccountUseOperator } =
+        await import('../libs/operator/methods');
 
       vi.mocked(
         mockConfig.contract.ssv.read.isAddressWhitelistedInWhitelistingContract,
