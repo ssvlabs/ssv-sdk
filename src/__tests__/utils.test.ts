@@ -1,4 +1,5 @@
 import type { KeySharesItem } from '@/libs/ssv-keys/KeyShares/KeySharesItem';
+import { KeySharesItem as PublicKeySharesItem, SSVKeys } from '@/libs/ssv-keys';
 import { globals } from '@/config/globals';
 import {
   bigintAbs,
@@ -135,13 +136,31 @@ describe('Keyshares Utils', () => {
         operatorIds: ['1', '2'],
       },
       error: null,
-      buildPayload: vi.fn(),
       validateSingleShares: vi.fn(),
       buildSharesFromBytes: vi.fn(),
       update: vi.fn(),
       ...overrides,
     } as unknown as KeySharesItem;
   };
+
+  // Migrated for PoP: the obsolete
+  // `buildPayload` mock is gone; the five legacy creation calls are absent.
+  test('legacy creation calls are absent from the keys entry', () => {
+    const ssvKeys = new SSVKeys() as unknown as Record<string, unknown>;
+    for (const name of [
+      'createThreshold',
+      'encryptShares',
+      'buildShares',
+      'getThreshold',
+    ]) {
+      expect(name in ssvKeys).toBe(false);
+    }
+    const item = new PublicKeySharesItem() as unknown as Record<
+      string,
+      unknown
+    >;
+    expect('buildPayload' in item).toBe(false);
+  });
 
   test('isKeySharesItem validates KeySharesItem correctly', () => {
     expect(isKeySharesItem(createMockKeyshare())).toBe(true);

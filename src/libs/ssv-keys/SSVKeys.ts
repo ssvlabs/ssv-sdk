@@ -1,15 +1,18 @@
-import bls from '@/libs/ssv-keys/BLS';
-import { Threshold } from '@/libs/ssv-keys/Threshold';
-import type {
-  IOperator,
-  IShares,
-  ISharesKeyPairs,
-  IEncryptShare,
-} from '@/libs/ssv-keys/interfaces';
+import bls, { ensureBls } from '@/libs/ssv-keys/BLS';
 import EthereumKeyStore from '@/libs/ssv-keys/EthereumKeyStore/EthereumKeyStore';
-import Encryption from '@/libs/ssv-keys/Encryption/Encryption';
-import { operatorSortedList } from '@/libs/ssv-keys/helpers/operator.helper';
-import { KeySharesItem } from '@/libs/ssv-keys/KeyShares/KeySharesItem';
+import {
+  KeySharesItem,
+  resolvePoPSelection,
+  verifyPoPShares,
+  type IKeySharesFromSignatureData,
+  type SharesPoPContext,
+} from '@/libs/ssv-keys/KeyShares/KeySharesItem';
+import { decodeSharesHex, parseSharesData } from './share-pop/codec';
+import {
+  SharePoPVerificationError,
+  type SharePoPStep,
+} from './share-pop/errors';
+import { ownedInput } from './share-pop/file';
 
 export interface ExtractedKeys {
   privateKey: string;
@@ -24,18 +27,145 @@ interface ISharesValidation {
   ownerAddress: string;
   ownerNonce: number;
   blockNumber: number;
+  /**
+   * Required to verify PoP layout shares, ignored for the legacy layout:
+   * operator IDs in payload order (as many as `operatorsCount`) and the
+   * network name.
+   */
+  pop?: IKeySharesFromSignatureData['pop'];
 }
 
+const isPoPLayout = (shares: string, operatorsCount: number): boolean => {
+  try {
+    return (
+      parseSharesData(decodeSharesHex(shares), operatorsCount).layout === 'pop'
+    );
+  } catch {
+    return false;
+  }
+};
+
 /**
- * SSVKeys class provides high-level methods to easily work with entire flow:
+ * Post-registration validation of one payload. The legacy layout keeps its
+ * existing checks and result. The PoP layout gets the full ordered check
+ * against the context `popContext` returns (called only for PoP shares, so
+ * the legacy layout never depends on it); a failure adds the failed step and,
+ * where one applies, the operator ID. Not exported from the package.
+ */
+export const validateRegisteredShares = async (
+  {
+    shares,
+    operatorsCount,
+    validatorPublicKey,
+    isAccountExists,
+    ownerAddress,
+    ownerNonce,
+    blockNumber,
+  }: Omit<ISharesValidation, 'pop'>,
+  popContext: () => SharesPoPContext,
+) => {
+  const keySharesItem = new KeySharesItem();
+  let restoredSharesPublicKeys;
+  let restoredSharesEncryptedKeys;
+  let sharesError = '';
+  let sharesErrorMessage = '';
+  let signatureError = '';
+  let signatureErrorMessage = '';
+  let errorMessage = '';
+  let failedStep: SharePoPStep | undefined;
+  let operatorId: bigint | undefined;
+
+  try {
+    const restoredShares = keySharesItem.buildSharesFromBytes(
+      shares,
+      operatorsCount,
+    );
+    const { sharesPublicKeys, encryptedKeys } = restoredShares;
+    restoredSharesPublicKeys = sharesPublicKeys;
+    restoredSharesEncryptedKeys = encryptedKeys;
+  } catch (e: any) {
+    sharesError = e.stack || e.trace || e;
+    sharesErrorMessage = e.message;
+    errorMessage = 'Can not extract shares from bytes';
+  }
+
+  if (!sharesError && !errorMessage) {
+    const signatureData = {
+      ownerNonce,
+      publicKey: validatorPublicKey,
+      ownerAddress,
+    };
+    const pop = isPoPLayout(shares, operatorsCount);
+    try {
+      if (pop) {
+        const context = popContext();
+        if (context.operatorIds.length !== operatorsCount) {
+          throw new SharePoPVerificationError(
+            'context',
+            `operatorsCount ${operatorsCount} does not match the ${context.operatorIds.length} operator IDs of the pop context`,
+          );
+        }
+        await verifyPoPShares(shares, signatureData, context);
+      } else {
+        await keySharesItem.validateSingleShares(shares, signatureData);
+      }
+    } catch (e: any) {
+      signatureError = e.stack || e.trace || e;
+      signatureErrorMessage = e.message;
+      if (pop) {
+        failedStep =
+          e instanceof SharePoPVerificationError ? e.failedStep : 'context';
+        operatorId =
+          e instanceof SharePoPVerificationError ? e.operatorId : undefined;
+      }
+      errorMessage = 'Failed to validate single shares';
+      if (isAccountExists) {
+        errorMessage += `. Account exist for owner address: ${ownerAddress}`;
+      } else {
+        errorMessage += `. Account is not synced for owner address: ${ownerAddress}`;
+      }
+      if (ownerNonce) {
+        errorMessage += `. Used nonce: ${ownerNonce}`;
+      }
+      errorMessage += `. Signature Data: ${JSON.stringify(signatureData)}`;
+    }
+  }
+
+  return {
+    isValid: !sharesError && !signatureError && !errorMessage,
+    isSharesValid: !sharesError,
+    sharesPublicKeys: restoredSharesPublicKeys,
+    encryptedKeys: restoredSharesEncryptedKeys,
+    memo:
+      !!sharesError || !!signatureError
+        ? [
+            {
+              message: errorMessage,
+              error: sharesError || signatureError,
+              data: `${sharesErrorMessage}${signatureErrorMessage ? '. ' + signatureErrorMessage : ''}`,
+              blockNumber,
+            },
+          ]
+        : [],
+    // Present only on a PoP failure, so legacy results keep their shape.
+    ...(failedStep === undefined
+      ? {}
+      : {
+          failedStep: failedStep as SharePoPStep | undefined,
+          ...(operatorId === undefined
+            ? {}
+            : { operatorId: operatorId as bigint | undefined }),
+        }),
+  };
+};
+
+/**
+ * SSVKeys class provides high-level methods to work with keys:
  *  - getting private key from keystore file using password
- *  - creating shares threshold
- *  - creating final shares
- *  - building final payload which is ready to be used in web3 transaction
+ *  - validating registered shares
+ * Shares are created with `createShares` (PoP layout only).
  */
 export class SSVKeys {
-  protected threshold: ISharesKeyPairs | undefined;
-
   /**
    * Extract private key from keystore data using keystore password.
    * Generally can be used in browsers when the keystore data has been provided by browser.
@@ -44,140 +174,16 @@ export class SSVKeys {
    */
   async extractKeys(data: string, password: string): Promise<ExtractedKeys> {
     const privateKey = await new EthereumKeyStore(data).getPrivateKey(password);
-    if (!bls.deserializeHexStrToSecretKey) {
-      await bls.init(bls.BLS12_381);
-    }
+    await ensureBls();
     return {
       privateKey: `0x${privateKey}`,
       publicKey: `0x${bls.deserializeHexStrToSecretKey(privateKey).getPublicKey().serializeToHexStr()}`,
     };
   }
 
-  /**
-   * Build threshold using private key and list of operators.
-   * @param privateKey
-   * @param operators
-   */
-  async createThreshold(
-    privateKey: string,
-    operators: IOperator[],
-  ): Promise<ISharesKeyPairs> {
-    const sortedOperators = operatorSortedList(operators);
-    this.threshold = await new Threshold().create(
-      privateKey,
-      sortedOperators.map((item) => item.id),
-    );
-    return this.threshold;
-  }
-
-  /**
-   * Encrypt operators shares using operators list (id, publicKey).
-   * @param operators
-   * @param shares
-   */
-  async encryptShares(
-    operators: IOperator[],
-    shares: IShares[],
-  ): Promise<IEncryptShare[]> {
-    const sortedOperators = operatorSortedList(operators);
-    const decodedOperatorPublicKeys = sortedOperators.map((item) =>
-      Buffer.from(item.operatorKey, 'base64').toString(),
-    );
-    return new Encryption(decodedOperatorPublicKeys, shares).encrypt();
-  }
-
-  /**
-   * Build shares from private key, operators list
-   * @param privateKey
-   * @param operators
-   */
-  async buildShares(
-    privateKey: string,
-    operators: IOperator[],
-  ): Promise<IEncryptShare[]> {
-    const threshold = await this.createThreshold(privateKey, operators);
-    return this.encryptShares(operators, threshold.shares);
-  }
-
-  /**
-   * Getting threshold if it has been created before.
-   */
-  getThreshold() {
-    return this.threshold;
-  }
-
-  async validateSharesPostRegistration({
-    shares,
-    operatorsCount,
-    validatorPublicKey,
-    isAccountExists,
-    ownerAddress,
-    ownerNonce,
-    blockNumber,
-  }: ISharesValidation) {
-    const keySharesItem = new KeySharesItem();
-    let restoredSharesPublicKeys;
-    let restoredSharesEncryptedKeys;
-    let sharesError = '';
-    let sharesErrorMessage = '';
-    let signatureError = '';
-    let signatureErrorMessage = '';
-    let errorMessage = '';
-
-    try {
-      const restoredShares = keySharesItem.buildSharesFromBytes(
-        shares,
-        operatorsCount,
-      );
-      const { sharesPublicKeys, encryptedKeys } = restoredShares;
-      restoredSharesPublicKeys = sharesPublicKeys;
-      restoredSharesEncryptedKeys = encryptedKeys;
-    } catch (e: any) {
-      sharesError = e.stack || e.trace || e;
-      sharesErrorMessage = e.message;
-      errorMessage = 'Can not extract shares from bytes';
-    }
-
-    if (!sharesError && !errorMessage) {
-      const signatureData = {
-        ownerNonce,
-        publicKey: validatorPublicKey,
-        ownerAddress,
-      };
-      try {
-        await keySharesItem.validateSingleShares(shares, signatureData);
-      } catch (e: any) {
-        signatureError = e.stack || e.trace || e;
-        signatureErrorMessage = e.message;
-        errorMessage = 'Failed to validate single shares';
-        if (isAccountExists) {
-          errorMessage += `. Account exist for owner address: ${ownerAddress}`;
-        } else {
-          errorMessage += `. Account is not synced for owner address: ${ownerAddress}`;
-        }
-        if (ownerNonce) {
-          errorMessage += `. Used nonce: ${ownerNonce}`;
-        }
-        errorMessage += `. Signature Data: ${JSON.stringify(signatureData)}`;
-      }
-    }
-
-    return {
-      isValid: !sharesError && !signatureError && !errorMessage,
-      isSharesValid: !sharesError,
-      sharesPublicKeys: restoredSharesPublicKeys,
-      encryptedKeys: restoredSharesEncryptedKeys,
-      memo:
-        !!sharesError || !!signatureError
-          ? [
-              {
-                message: errorMessage,
-                error: sharesError || signatureError,
-                data: `${sharesErrorMessage}${signatureErrorMessage ? '. ' + signatureErrorMessage : ''}`,
-                blockNumber,
-              },
-            ]
-          : [],
-    };
+  async validateSharesPostRegistration(args: ISharesValidation) {
+    // One owned copy of the context before the first await.
+    const pop = ownedInput(args.pop);
+    return validateRegisteredShares(args, () => resolvePoPSelection(pop));
   }
 }
