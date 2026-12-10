@@ -60,8 +60,8 @@ export const contracts: Record<SupportedChainsIDs, ContractAddresses> = {
     token: '0x9D65fF81a3c488d585bBfb0Bfe3c7707c7917f54',
   },
   [hoodi.id]: {
-    setter: '0x58410Bef803ECd7E63B23664C586A6DB72DAf59c',
-    getter: '0x5AdDb3f1529C5ec70D77400499eE4bbF328368fe',
+    setter: '0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2',
+    getter: '0x1CF2b0faf2137CeEfC308D79b0f5ed5EF8025D64',
     token: '0x9F5d4Ec84fC4785788aB44F9de973cF34F7A038e',
   },
 };
