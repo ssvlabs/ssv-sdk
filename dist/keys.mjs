@@ -1,4 +1,4 @@
-import { K, a, O, b, S, c } from "./KeyShares-Dlp4Pa3b.mjs";
+import { K, a, O, b, S, c } from "./KeyShares-Co-ecd-r.mjs";
 export {
   K as KeyShares,
   a as KeySharesItem,
