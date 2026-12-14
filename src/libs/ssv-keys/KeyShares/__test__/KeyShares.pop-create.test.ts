@@ -1030,6 +1030,76 @@ describe('create shares', () => {
     expect(mixed.payload.operatorIds).toEqual(ids);
   });
 
+  it('validateSingleShares rejects bytes that fit neither layout, with or without the pop context', async () => {
+    const ids = [5, 17, 33, 900];
+    const ops = generatedOperators(ids);
+    const created = await createShares(createArgs({}, ops));
+    const full = created.payload.sharesData as string;
+    expect(strip0x(full).length / 2).toBe(popLength(4));
+    const signatureData = {
+      ownerAddress: OWNER_A,
+      ownerNonce: 3,
+      publicKey: created.payload.publicKey as string,
+    };
+    const validate = (shares: string, pop?: unknown) =>
+      new (keys().KeySharesItem)().validateSingleShares(shares, {
+        ...signatureData,
+        ...(pop === undefined ? {} : { pop }),
+      } as never);
+    const hoodi = { operatorIds: ids, network: 'hoodi' };
+    const stage = { operatorIds: ids, network: 'hoodi-stage' };
+
+    // The full payload: verified for its network, refused for the other.
+    await validate(full, hoodi);
+    const wrongNetwork = (await expectSSVKeysRejection(
+      validate(full, stage),
+      /proof step/,
+    )) as { failedStep?: string };
+    expect(wrongNetwork.failedStep).toBe('proof');
+
+    const signatureOnly = full.slice(0, 2 + SIG * 2);
+    const legacySized = full.slice(0, 2 + legacyLength(4) * 2);
+    const neither: Array<[string, string, unknown]> = [
+      ['last byte removed, other network', full.slice(0, -2), stage],
+      ['last byte removed, own network', full.slice(0, -2), hoodi],
+      ['last byte removed, no pop', full.slice(0, -2), undefined],
+      ['one byte appended', `${full}00`, hoodi],
+      ['signature only, other network', signatureOnly, stage],
+      ['signature only, no pop', signatureOnly, undefined],
+      ['signature only, no 0x', strip0x(signatureOnly), undefined],
+      ['signature then non-hex', `${signatureOnly}zz`, undefined],
+      ['odd number of hex digits', full.slice(0, -1), hoodi],
+      [
+        'legacy length for five operators',
+        full.slice(0, 2 + legacyLength(5) * 2),
+        undefined,
+      ],
+      ['empty', '0x', undefined],
+    ];
+    for (const [name, shares, pop] of neither) {
+      const error = (await expectSSVKeysRejection(
+        validate(shares, pop),
+        /fit neither the legacy layout .* nor the PoP layout/,
+      ).catch((e: unknown) => {
+        throw new Error(`${name}: ${(e as Error).message}`);
+      })) as { failedStep?: string };
+      expect(error.failedStep, name).toBe('length');
+    }
+
+    // An exact legacy length keeps its signature check, and ignores pop.
+    await validate(legacySized);
+    await validate(legacySized, stage);
+    await expectSSVKeysRejection(
+      validate(legacySized, undefined).then(() =>
+        new (keys().KeySharesItem)().validateSingleShares(legacySized, {
+          ...signatureData,
+          ownerNonce: 4,
+        }),
+      ),
+      /./,
+    );
+  });
+
   it('rejects malformed inputs without a result: owner, nonce, operators, IDs, counts and key', async () => {
     const ops = fixtureOperators([1, 2, 3, 4]);
     const bad: Array<[string, Record<string, unknown>, RegExp]> = [

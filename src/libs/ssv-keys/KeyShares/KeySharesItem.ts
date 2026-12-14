@@ -9,6 +9,7 @@ import { OwnerNonceFormatError } from '../exceptions/keystore';
 import { KeySharesPayload } from './KeySharesData/KeySharesPayload';
 import {
   decodeSharesHex,
+  legacySharesLength,
   parseSharesData,
   popSharesLength,
 } from '../share-pop/codec';
@@ -62,16 +63,28 @@ const POP_OPERATOR_COUNT_BY_LENGTH = new Map(
   SUPPORTED_OPERATOR_COUNTS.map((n) => [popSharesLength(n), n]),
 );
 
+const LEGACY_LENGTHS = new Set(
+  SUPPORTED_OPERATOR_COUNTS.map((n) => legacySharesLength(n)),
+);
+
+/** Byte length of `shares` (hex, with or without 0x); undefined if not hex. */
+const sharesByteLength = (shares: unknown): number | undefined => {
+  if (typeof shares !== 'string') return undefined;
+  const body = shares.startsWith('0x') ? shares.slice(2) : shares;
+  if (body.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(body)) return undefined;
+  return body.length / 2;
+};
+
 /**
  * The operator count when `shares` (hex, with or without 0x) has the PoP
  * length of a supported committee size, otherwise undefined. No supported
  * PoP length is also a legacy length, so the layout needs no context.
  */
 export const popOperatorCount = (shares: unknown): number | undefined => {
-  if (typeof shares !== 'string') return undefined;
-  const body = shares.startsWith('0x') ? shares.slice(2) : shares;
-  if (body.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(body)) return undefined;
-  return POP_OPERATOR_COUNT_BY_LENGTH.get(body.length / 2);
+  const length = sharesByteLength(shares);
+  return length === undefined
+    ? undefined
+    : POP_OPERATOR_COUNT_BY_LENGTH.get(length);
 };
 
 const contextError = (detail: string) =>
@@ -198,6 +211,7 @@ export class KeySharesItem {
    * Validate shares signed for the owner and nonce. PoP layout shares (the
    * length of a supported committee size) get the full ordered check and
    * need `pop`; the legacy layout keeps its σ check and ignores `pop`.
+   * Bytes of any other length are rejected at the length step.
    */
   async validateSingleShares(
     shares: string,
@@ -221,6 +235,17 @@ export class KeySharesItem {
     assertOwnerNonce(ownerNonce);
 
     const address = getAddress(ownerAddress);
+
+    // Neither layout: truncated or padded bytes must not pass on σ alone.
+    const length = sharesByteLength(shares);
+    if (length === undefined || !LEGACY_LENGTHS.has(length)) {
+      throw new SharePoPVerificationError(
+        'length',
+        `shares data ${length === undefined ? 'are not hex bytes' : `of ${length} bytes`} fit neither the legacy layout (96 + 304n bytes) nor the PoP layout (96 + 400n bytes) for ${SUPPORTED_OPERATOR_COUNTS.join(', ')} operators`,
+        length === undefined ? {} : { actualLength: length },
+      );
+    }
+
     const signaturePt = shares.replace('0x', '').substring(0, SIGNATURE_LENGTH);
 
     await validateSignature(
