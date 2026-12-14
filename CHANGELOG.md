@@ -1,3 +1,15 @@
+# 1.1.1 (2026-12-14)
+
+### Fixes
+
+- point hoodi at its new SSV contracts: setter `0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2`, getter `0x1CF2b0faf2137CeEfC308D79b0f5ed5EF8025D64`
+  - the new registry starts empty: operators, clusters and validators from the retired hoodi contracts do not carry over and must be registered again
+
+### Chores
+
+- update dependencies, including `lodash-es` to `^4.18.1` (GHSA-r5fr-rjxr-66jc, GHSA-f23m-r3pf-42rh)
+- resolve existing lint errors and apply Prettier 3.8.1 formatting
+
 # 1.1.0 (2026-08-10)
 
 ### Features
