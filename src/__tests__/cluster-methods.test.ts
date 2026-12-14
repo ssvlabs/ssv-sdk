@@ -132,7 +132,7 @@ const registrationConfig = {
   ...mockConfig,
   chain: { id: 560048 },
   contractAddresses: {
-    setter: '0x58410Bef803ECd7E63B23664C586A6DB72DAf59c' as Hex,
+    setter: '0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2' as Hex,
   },
 } as unknown as ConfigReturnType;
 

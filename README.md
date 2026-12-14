@@ -12,13 +12,13 @@
 
 > **⚠️ Development Notice**: This SDK is currently under active development and testing. It is not recommended for production use at this time. For updates and documentation, please refer to our [official documentation](https://docs.ssv.network).
 
-> **Pre-release `2.0.0-hoodi.0`: share proof of possession.** This version produces the share proof-of-possession (PoP) layout for `sharesData`, in which every share carries a proof signed by its share key. SSV nodes reject this layout before the network's fork, so for nodes before the fork use version `1.1.0`, which produces the previous layout. This pre-release supports Hoodi and Hoodi stage only; mainnet share creation and registration are refused with a message that names `1.1.0`. It is published under the npm tag `hoodi` and is installed on purpose:
+> **Pre-release `2.0.0-hoodi.0`: share proof of possession.** This version produces the share proof-of-possession (PoP) layout for `sharesData`, in which every share carries a proof signed by its share key. SSV nodes reject this layout before the network's fork, so for nodes before the fork use version `1.1.1`, which produces the previous layout. This pre-release supports Hoodi and Hoodi stage only; mainnet share creation and registration are refused with a message that names `1.1.1`. It is published under the npm tag `hoodi` and is installed on purpose:
 >
 > ```bash
 > npm i @ssv-labs/ssv-sdk@hoodi
 > ```
 >
-> A plain install and every version range keep resolving to `1.1.0`.
+> A plain install and every version range keep resolving to `1.1.1`.
 >
 > The calls that built the previous layout are removed: `SSVKeys.createThreshold`, `SSVKeys.encryptShares`, `SSVKeys.buildShares`, `SSVKeys.getThreshold` and `KeySharesItem.buildPayload`. Use `createShares` in their place (see [Create shares](#create-shares)).
 
@@ -38,7 +38,7 @@ The SDK consists of five main modules:
 
 ## Installation
 
-The commands below install the current release (`1.1.0`). For the Hoodi pre-release with share proofs of possession, install the `hoodi` tag instead, for example `npm i @ssv-labs/ssv-sdk@hoodi`.
+The commands below install the current release (`1.1.1`). For the Hoodi pre-release with share proofs of possession, install the `hoodi` tag instead, for example `npm i @ssv-labs/ssv-sdk@hoodi`.
 
 ```bash
 # Using npm
@@ -193,7 +193,7 @@ const shares = await sdk.utils.generateKeyShares({
 });
 ```
 
-Shares are signed for one owner, one nonce and one network, so register them from that owner, in nonce order, on that network. Registration checks every batch before sending it and refuses keyshares in the previous layout; use `1.1.0` to register those. Per transaction, a batch holds at most 65, 40, 28 or 20 validators for 4, 7, 10 or 13 operators.
+Shares are signed for one owner, one nonce and one network, so register them from that owner, in nonce order, on that network. Registration checks every batch before sending it and refuses keyshares in the previous layout; use `1.1.1` to register those. Per transaction, a batch holds at most 65, 40, 28 or 20 validators for 4, 7, 10 or 13 operators.
 
 #### Migrating from 1.x
 

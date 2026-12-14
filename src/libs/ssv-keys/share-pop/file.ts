@@ -28,7 +28,7 @@ export const LEGACY_FILE_VERSIONS: readonly string[] = ['v1.1.0', 'v1.2.0'];
 export class KeySharesFileError extends SSVKeysException {}
 
 export const LEGACY_WRITE_REFUSAL =
-  'the SDK writes only v2.0.0 keyshares files in the PoP layout and no legacy keyshares; use @ssv-labs/ssv-sdk 1.1.0 for legacy keyshares';
+  'the SDK writes only v2.0.0 keyshares files in the PoP layout and no legacy keyshares; use @ssv-labs/ssv-sdk 1.1.1 for legacy keyshares';
 
 export type ItemLayout = 'legacy' | 'pop' | 'unknown';
 

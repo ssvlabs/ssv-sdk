@@ -205,12 +205,12 @@ const NODE_NETWORKS = [
   {
     name: 'hoodi',
     chainId: 560048,
-    contractAddress: '0x58410Bef803ECd7E63B23664C586A6DB72DAf59c',
+    contractAddress: '0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2',
   },
   {
     name: 'hoodi-stage',
     chainId: 560048,
-    contractAddress: '0xc07B3E9671f884FDa67E1e7D43d952E0e1369fd8',
+    contractAddress: '0xA1563c18f5d95E82c5BA0512416722EA8243Ae27',
   },
 ] as const;
 const NODE_FILES = {
@@ -1882,10 +1882,10 @@ describe('network selection by name', () => {
     }
   });
 
-  it('network mainnet is refused naming 1.1.0, before the key is read', async () => {
+  it('network mainnet is refused naming 1.1.1, before the key is read', async () => {
     const error = await expectSSVKeysRejection(
       createShares(createArgs({ network: 'mainnet' })),
-      /1\.1\.0/,
+      /1\.1\.1/,
     );
     expect(error.message).toMatch(/mainnet/);
     // Network first: an invalid key does not change the error.
@@ -1893,7 +1893,7 @@ describe('network selection by name', () => {
       createShares(
         createArgs({ network: 'mainnet', validatorSecretKey: 'not-a-key' }),
       ),
-      /1\.1\.0/,
+      /1\.1\.1/,
     );
     expect(first.message).not.toMatch(/secret key/i);
   });
@@ -1959,7 +1959,7 @@ describe('network selection by name', () => {
     expect(resolveShareNetworkByName('hoodi-stage')).toMatchObject(
       DOMAIN.stage,
     );
-    expect(() => resolveShareNetworkByName('mainnet')).toThrow(/1\.1\.0/);
+    expect(() => resolveShareNetworkByName('mainnet')).toThrow(/1\.1\.1/);
     for (const bad of ['devnet', 'Hoodi', '', undefined, null, 560048]) {
       expect(() => resolveShareNetworkByName(bad)).toThrow();
     }
@@ -2034,7 +2034,7 @@ describe('network selection by instance', () => {
     const spy = vi.spyOn(KeyStore.prototype, 'getPrivateKey');
     try {
       const cases: Array<[Chain, string, RegExp]> = [
-        [mainnet, DOMAIN.mainnet.contractAddress, /1\.1\.0/],
+        [mainnet, DOMAIN.mainnet.contractAddress, /1\.1\.1/],
         [mainnet, DOMAIN.hoodi.contractAddress, /network/i],
         [hoodi, DOMAIN.mainnet.contractAddress, /network/i],
         [hoodi, DOMAIN.devnet.contractAddress, /network/i],
@@ -2080,7 +2080,7 @@ describe('network selection by instance', () => {
     ).toMatchObject(DOMAIN.hoodi);
     expect(() =>
       resolveShareNetworkByInstance(1, DOMAIN.mainnet.contractAddress),
-    ).toThrow(/1\.1\.0/);
+    ).toThrow(/1\.1\.1/);
     for (const [chainId, setter] of [
       [560048, DOMAIN.mainnet.contractAddress],
       [1, DOMAIN.hoodi.contractAddress],

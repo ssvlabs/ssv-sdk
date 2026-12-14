@@ -78,7 +78,7 @@ describe('SSV Keys', () => {
         ownerAddress: getAddress(OWNER),
         ownerNonce: 1,
         chainId: 560048,
-        contractAddress: '0x58410Bef803ECd7E63B23664C586A6DB72DAf59c',
+        contractAddress: '0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2',
       });
       expect(requests).toHaveLength(0);
     },

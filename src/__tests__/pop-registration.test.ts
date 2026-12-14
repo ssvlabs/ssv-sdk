@@ -4,10 +4,10 @@
  * Oracles, all outside the SDK code under test:
  * - the agreed registration rules: PoP batch caps 65/40/28/20
  *   for 4/7/10/13 operators; a legacy item or a bare legacy-length payload
- *   anywhere in a call refuses the call with a message naming 1.1.0 and sends
+ *   anywhere in a call refuses the call with a message naming 1.1.1 and sends
  *   nothing; metadata-bearing inputs are fully verified against the
  *   instance's chain ID and setter and the effective registering owner; a
- *   mainnet instance refuses registration with 1.1.0 while its other
+ *   mainnet instance refuses registration with 1.1.1 while its other
  *   operations work;
  * - the agreed checks before dispatch: bare entries get supported domain,
  *   count and cap, exact PoP layout and hex, a 48-byte validator key and the
@@ -92,8 +92,8 @@ type Size = keyof typeof CAPS;
 const SIZES: Size[] = [4, 7, 10, 13];
 
 /** Node network configuration. */
-const HOODI = getAddress('0x58410Bef803ECd7E63B23664C586A6DB72DAf59c');
-const STAGE = getAddress('0xc07B3E9671f884FDa67E1e7D43d952E0e1369fd8');
+const HOODI = getAddress('0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2');
+const STAGE = getAddress('0xA1563c18f5d95E82c5BA0512416722EA8243Ae27');
 const MAINNET = getAddress('0xDD9BC35aE942eF0cFa76930954a156B3fF30a4E1');
 const WRONG_SETTER = getAddress('0x5e77e75e77e75e77e75e77e75e77e75e77e70001');
 
@@ -803,10 +803,10 @@ describe('registration limit', () => {
 // ---------------------------------------------------------------------------
 
 describe('registration layout', () => {
-  const LEGACY_1_1_0 = /legacy[\s\S]*1\.1\.0/i;
+  const LEGACY_1_1_1 = /legacy[\s\S]*1\.1\.1/i;
 
   for (const route of ROUTES) {
-    it(`layout: ${route}: a legacy item anywhere in the batch refuses with 1.1.0 and sends nothing`, async () => {
+    it(`layout: ${route}: a legacy item anywhere in the batch refuses with 1.1.1 and sends nothing`, async () => {
       const batches = [
         [legacyItems[0]],
         [legacyItems[0], ...four()],
@@ -816,7 +816,7 @@ describe('registration layout', () => {
       ];
       for (const batch of batches) {
         const h = harness();
-        await expectRejected(h, callRoute(h, route, batch), LEGACY_1_1_0);
+        await expectRejected(h, callRoute(h, route, batch), LEGACY_1_1_1);
       }
       // Other sizes with a structurally legacy item at the end.
       for (const n of [7, 10, 13] as Size[]) {
@@ -824,7 +824,7 @@ describe('registration layout', () => {
         await expectRejected(
           h,
           callRoute(h, route, [pools[n][0], legacyItemFor(n, `l-${n}`)]),
-          LEGACY_1_1_0,
+          LEGACY_1_1_1,
         );
       }
       const ok = harness();
@@ -837,7 +837,7 @@ describe('registration layout', () => {
       );
     });
 
-    it(`layout: ${route}: a bare legacy-length payload anywhere in the batch refuses with 1.1.0 and sends nothing`, async () => {
+    it(`layout: ${route}: a bare legacy-length payload anywhere in the batch refuses with 1.1.1 and sends nothing`, async () => {
       const legacyBare = legacyItems.map(bareOf);
       const bare = four().map(bareOf);
       const batches: unknown[][] = [
@@ -849,7 +849,7 @@ describe('registration layout', () => {
       ];
       for (const batch of batches) {
         const h = harness();
-        await expectRejected(h, callRoute(h, route, batch), LEGACY_1_1_0);
+        await expectRejected(h, callRoute(h, route, batch), LEGACY_1_1_1);
       }
       for (const n of [7, 10, 13] as Size[]) {
         const h = harness({ size: n });
@@ -859,7 +859,7 @@ describe('registration layout', () => {
             bareOf(pools[n][0]),
             legacyBareFor(n, `lb-${n}`),
           ]),
-          LEGACY_1_1_0,
+          LEGACY_1_1_1,
         );
       }
       const ok = harness();
@@ -1160,7 +1160,7 @@ describe('registration routing', () => {
       );
     });
 
-    it(`routing: ${route}: a mainnet instance refuses registration with 1.1.0 for every input and sends nothing`, async () => {
+    it(`routing: ${route}: a mainnet instance refuses registration with 1.1.1 for every input and sends nothing`, async () => {
       const inputs: unknown[][] = [
         four(),
         four().map(bareOf),
@@ -1175,7 +1175,7 @@ describe('registration routing', () => {
           callRoute(h, route, batch),
           ShareNetworkError,
         );
-        expect(error.message).toMatch(/1\.1\.0/);
+        expect(error.message).toMatch(/1\.1\.1/);
         expect(error.message).toMatch(/mainnet/);
       }
     });
@@ -1200,7 +1200,7 @@ describe('registration routing', () => {
     const before = h.requests.length;
     await expect(
       sdk.clusters.registerValidators({ args: { keyshares: four() } }),
-    ).rejects.toThrow(/1\.1\.0/);
+    ).rejects.toThrow(/1\.1\.1/);
     expect(h.requests.length).toBe(before);
     // Raw encoding of another mainnet operation works too.
     const raw =
@@ -1715,11 +1715,11 @@ describe('registration seeded sweep', () => {
               break;
             case 'legacy-item':
               batch[at] = legacyItemFor(n, `sweep-${route}-${n}`);
-              matcher = /legacy[\s\S]*1\.1\.0/i;
+              matcher = /legacy[\s\S]*1\.1\.1/i;
               break;
             case 'legacy-bare':
               batch[at] = legacyBareFor(n, `sweep-${route}-${n}`);
-              matcher = /legacy[\s\S]*1\.1\.0/i;
+              matcher = /legacy[\s\S]*1\.1\.1/i;
               break;
             case 'unknown-length': {
               const b = bareOf(target);

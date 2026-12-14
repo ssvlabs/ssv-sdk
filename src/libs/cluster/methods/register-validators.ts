@@ -233,14 +233,14 @@ const preflightRegistration = (
     );
   }
 
-  // Layout of every entry first, so a legacy entry anywhere names 1.1.0, the
+  // Layout of every entry first, so a legacy entry anywhere names 1.1.1, the
   // SDK release that still registers legacy shares.
   entries.forEach(({ entry, isItem, payload }, index) => {
     const layout = isItem ? itemLayout(entry) : payloadLayout(payload);
     if (layout === 'legacy') {
       throw entryError(
         index,
-        'is in the legacy layout: legacy keyshares cannot be registered with this SDK version; use @ssv-labs/ssv-sdk 1.1.0 to register them',
+        'is in the legacy layout: legacy keyshares cannot be registered with this SDK version; use @ssv-labs/ssv-sdk 1.1.1 to register them',
       );
     }
     if (layout !== 'pop') {

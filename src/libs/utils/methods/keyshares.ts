@@ -78,7 +78,7 @@ type NotRegistrableKeyshares = {
 };
 
 const LEGACY_NOT_REGISTRABLE =
-  'Legacy layout keyshares cannot be registered with this SDK version; use @ssv-labs/ssv-sdk 1.1.0 to register them';
+  'Legacy layout keyshares cannot be registered with this SDK version; use @ssv-labs/ssv-sdk 1.1.1 to register them';
 
 const layoutError = (index: number) =>
   new KeySharesFileError(
