@@ -195,6 +195,8 @@ const shares = await sdk.utils.generateKeyShares({
 
 Shares are signed for one owner, one nonce and one network, so register them from that owner, in nonce order, on that network. Registration checks every batch before sending it and refuses keyshares in the previous layout; use `1.1.1` to register those. Per transaction, a batch holds at most 65, 40, 28 or 20 validators for 4, 7, 10 or 13 operators.
 
+Register the item returned by `createShares`, or the payloads returned by `generateKeyShares`, not `item.payload` on its own. A payload without the owner, nonce and network it was signed for gets layout checks only: its proofs are not verified before it is sent.
+
 #### Migrating from 1.x
 
 | Removed in 2.0.0                                                          | Use instead                                               |
