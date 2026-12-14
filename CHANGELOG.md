@@ -1,3 +1,14 @@
+# 1.1.1 (2026-12-14)
+
+### Fixes
+
+- point Hoodi at its redeployed SSV contracts: SSVNetwork `0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2` and SSVNetworkViews `0x1CF2b0faf2137CeEfC308D79b0f5ed5EF8025D64` (the token is unchanged). The new registry starts empty, so operators and validators must register on Hoodi again
+- update `lodash-es` to 4.18.1
+
+### Chores
+
+- update dev tooling (Hardhat viem, release-it changelog, Prettier, ESLint plugins, types) and resolve existing lint errors
+
 # 1.1.0 (2026-08-10)
 
 ### Features
