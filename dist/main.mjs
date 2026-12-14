@@ -1,10 +1,10 @@
-import { n as decodeOperatorPublicKey, C as stringifyBigints, E as tryCatch, H as getBeaconAPI, k as configArgsSchema, I as contracts, J as paid_graph_endpoints, L as graph_endpoints, M as rest_endpoints, D as toSolidityCluster, w as isKeySharesItem, N as registerValidatorsByClusterSizeLimits, l as createClusterId, m as createEmptyCluster, A as roundOperatorFee, O as globals, g as bigintMax, o as ensureNoKeysharesErrors, p as ensureValidatorsUniqueness, G as validateConsistentOperatorPublicKeys, F as validateConsistentOperatorIds, B as sortNumbers, K as KeysharesValidationError, a as KeysharesValidationErrors } from "./config-DBpdNwEd.mjs";
-import { P, Q, R, S, T, U, V, W, X, Y, Z, $ } from "./config-DBpdNwEd.mjs";
+import { n as decodeOperatorPublicKey, C as stringifyBigints, E as tryCatch, H as getBeaconAPI, k as configArgsSchema, I as contracts, J as paid_graph_endpoints, L as graph_endpoints, M as rest_endpoints, D as toSolidityCluster, w as isKeySharesItem, N as registerValidatorsByClusterSizeLimits, l as createClusterId, m as createEmptyCluster, A as roundOperatorFee, O as globals, g as bigintMax, o as ensureNoKeysharesErrors, p as ensureValidatorsUniqueness, G as validateConsistentOperatorPublicKeys, F as validateConsistentOperatorIds, B as sortNumbers, K as KeysharesValidationError, a as KeysharesValidationErrors } from "./config-B-1cJMDu.mjs";
+import { P, Q, R, S, T, U, V, W, X, Y, Z, $ } from "./config-B-1cJMDu.mjs";
 import { isUndefined, isEqual } from "lodash-es";
 import { isAddressEqual, decodeEventLog, encodeFunctionData, encodeAbiParameters, parseAbiParameters, zeroAddress } from "viem";
 import { GraphQLClient } from "graphql-request";
-import { S as SSVKeys, K as KeyShares, a as KeySharesItem } from "./KeyShares-Dlp4Pa3b.mjs";
-import { O, b, c } from "./KeyShares-Dlp4Pa3b.mjs";
+import { S as SSVKeys, K as KeyShares, a as KeySharesItem } from "./KeyShares-Co-ecd-r.mjs";
+import { O, b, c } from "./KeyShares-Co-ecd-r.mjs";
 var ClusterFeeAssetTypes = /* @__PURE__ */ ((ClusterFeeAssetTypes2) => {
   ClusterFeeAssetTypes2["ETH"] = "ETH";
   ClusterFeeAssetTypes2["SSV"] = "SSV";
@@ -37,7 +37,10 @@ const getSnapshotBlockNumber = (response) => {
       "Subgraph endpoint must support _meta.block.number for snapshot-aware SDK reads."
     );
   }
-  return requireSafeNumber(response._meta.block.number, "snapshot block number");
+  return requireSafeNumber(
+    response._meta.block.number,
+    "snapshot block number"
+  );
 };
 const mapOperator = (operator) => ({
   ...operator,
@@ -6953,10 +6956,7 @@ const calcDepositFromRunway = async (config, { clusterId, runway }) => {
 };
 const createUtils = (config) => ({
   generateKeyShares,
-  writeKeysharesFile: writeKeysharesFile.bind(
-    null,
-    config
-  ),
+  writeKeysharesFile: writeKeysharesFile.bind(null, config),
   validateKeysharesJSON,
   validateSharesPreRegistration: validateSharesPreRegistration.bind(
     null,
