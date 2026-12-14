@@ -1,7 +1,9 @@
+import { pem as pemCodec } from 'node-forge';
 import { bytesToHex, getAddress, hexToBytes, isAddress } from 'viem';
 
 import bls, { ensureBls } from '../BLS';
 import Encryption from '../Encryption/Encryption';
+import { pemToPublicKey } from '../Encryption/utils';
 import { SSVKeysException } from '../exceptions/base';
 import { buildSignature } from '../helpers/web3.helper';
 import { KeySharesItem } from '../KeyShares/KeySharesItem';
@@ -82,6 +84,8 @@ interface CheckedOperator {
   id: number;
   operatorKey: string;
   pem: string;
+  /** RSA modulus (hex) of the decoded key: the identity of its holder. */
+  modulus: string;
 }
 
 const checkOperators = (operators: unknown): CheckedOperator[] => {
@@ -120,7 +124,28 @@ const checkOperators = (operators: unknown): CheckedOperator[] => {
     const pem = trimmed.startsWith('-----BEGIN')
       ? trimmed
       : Buffer.from(trimmed, 'base64').toString();
-    return { id, operatorKey: key, pem };
+    // Encryption reads the first PEM block only, so a key must hold exactly
+    // one: a second block would hide which key receives the share.
+    let blocks: number;
+    let modulus: string;
+    try {
+      blocks = pemCodec.decode(pem).length;
+      modulus = pemToPublicKey(pem).n.toString(16);
+    } catch {
+      throw new ShareCreationError(
+        'operators',
+        `operator ${id} key is not a valid RSA public key`,
+        id,
+      );
+    }
+    if (blocks !== 1) {
+      throw new ShareCreationError(
+        'operators',
+        `operator ${id} key holds ${blocks} PEM blocks, want exactly one`,
+        id,
+      );
+    }
+    return { id, operatorKey: key, pem, modulus };
   });
   checked.sort((a, b) => a.id - b.id);
   if (checked.some((o, i) => i > 0 && o.id === checked[i - 1].id)) {
@@ -128,6 +153,19 @@ const checkOperators = (operators: unknown): CheckedOperator[] => {
       'operators',
       'operator IDs contain a duplicate',
     );
+  }
+  // One share per key holder: the decoded keys are compared, since the same
+  // key can be written in several encodings.
+  const holders = new Map<string, number>();
+  for (const { id, modulus } of checked) {
+    const other = holders.get(modulus);
+    if (other !== undefined) {
+      throw new ShareCreationError(
+        'operators',
+        `operators ${other} and ${id} have the same operator key; every operator must have its own key`,
+      );
+    }
+    holders.set(modulus, id);
   }
   return checked;
 };

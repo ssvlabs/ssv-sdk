@@ -20,6 +20,7 @@ This version produces the share proof-of-possession (PoP) layout for `sharesData
 ### Features
 
 - add `createShares({ validatorSecretKey, operators, ownerAddress, nonce, network })` to `@ssv-labs/ssv-sdk/keys`, also exported from the package root. For `network` `'hoodi'` or `'hoodi-stage'` it splits, encrypts, signs and assembles the shares in one call, verifies the result before returning it, and returns a `KeySharesItem` with ascending operator IDs whose `data` records the owner, nonce, chain ID and contract
+  - it refuses a list in which two operators have the same RSA key, in any encoding, and an operator key that holds more than one PEM block
 - `sdk.utils.validateSharesPreRegistration` fully verifies PoP items and payloads that carry registration metadata, and adds `unverified` (PoP payloads without metadata, which get no inferred nonce) and `notRegistrable` (previous-layout keyshares, with a reason that names 1.1.1) to its result
 - `KeySharesItem.validateSingleShares` and `SSVKeys.validateSharesPostRegistration` take an optional `pop: { operatorIds, network }` context, needed to verify PoP shares and ignored for the previous layout. The result of `SSVKeys.validateSharesPostRegistration` gains optional `failedStep` and `operatorId` for PoP failures
 - `sdk.clusters.validateSharesPostRegistration` runs every proof check on PoP events, with the owner nonce before the block taken from the subgraph and the block's logs; missing or inconsistent evidence gives `status: 'unverifiable'` rather than a verdict

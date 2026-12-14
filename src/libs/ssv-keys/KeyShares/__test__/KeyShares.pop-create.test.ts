@@ -952,6 +952,84 @@ describe('create shares', () => {
     expect(new Set(items.map((i) => i.payload.publicKey)).size).toBe(4);
   });
 
+  it('rejects one operator key used by two operators, in any encoding, and keys with more than one PEM block', async () => {
+    const ids = [5, 17, 33, 900];
+    const ops = generatedOperators(ids);
+    const k = ops[0].operatorKey;
+    const kPem = Buffer.from(k, 'base64').toString();
+    const otherPem = Buffer.from(ops[3].operatorKey, 'base64').toString();
+    const b64 = (text: string) => Buffer.from(text).toString('base64');
+    const withKeys = (keys: string[]) => ({
+      operators: ids.map((id, i) => ({ id, operatorKey: keys[i] })),
+    });
+
+    const duplicates: Array<[string, string[]]> = [
+      ['same key four times', [k, k, k, k]],
+      ['same key for a quorum', [k, k, k, ops[3].operatorKey]],
+      ['same key in four encodings', [k, `${k}\n`, kPem, `  ${k}  `]],
+      [
+        'same key twice, out of ID order',
+        [ops[1].operatorKey, ops[2].operatorKey, k, k],
+      ],
+    ];
+    for (const [name, keys] of duplicates) {
+      const error = (await expectSSVKeysRejection(
+        createShares(createArgs(withKeys(keys), ops)),
+        /operators \d+ and \d+ have the same operator key/,
+      ).catch((e: unknown) => {
+        throw new Error(`${name}: ${(e as Error).message}`);
+      })) as { step?: string };
+      expect(error.step, name).toBe('operators');
+      expectNoSentinels(error, [secretHex('default')], name);
+    }
+    await expectSSVKeysRejection(
+      createShares(createArgs(withKeys([k, k, k, ops[3].operatorKey]), ops)),
+      /operators 5 and 17 /,
+    );
+
+    // The parser reads the first block only: a second block is refused
+    // whether it repeats the key or carries another one.
+    const twoBlocks: Array<[string, string]> = [
+      ['second block repeats the key', b64(`${kPem}\n${kPem}`)],
+      ['second block is another key', b64(`${kPem}\n${otherPem}`)],
+      ['raw PEM with a second block', `${kPem}\n${otherPem}`],
+    ];
+    for (const [name, key] of twoBlocks) {
+      const error = (await expectSSVKeysRejection(
+        createShares(
+          createArgs(
+            withKeys([
+              ops[1].operatorKey,
+              key,
+              ops[2].operatorKey,
+              ops[3].operatorKey,
+            ]),
+            ops,
+          ),
+        ),
+        /operator 17 key holds 2 PEM blocks/,
+      ).catch((e: unknown) => {
+        throw new Error(`${name}: ${(e as Error).message}`);
+      })) as { step?: string; operatorId?: number };
+      expect(error.step, name).toBe('operators');
+      expect(error.operatorId, name).toBe(17);
+    }
+
+    // Distinct keys in mixed encodings stay accepted.
+    const mixed = await createShares(
+      createArgs(
+        withKeys([
+          k,
+          `${ops[1].operatorKey}\n`,
+          Buffer.from(ops[2].operatorKey, 'base64').toString(),
+          `  ${ops[3].operatorKey}  `,
+        ]),
+        ops,
+      ),
+    );
+    expect(mixed.payload.operatorIds).toEqual(ids);
+  });
+
   it('rejects malformed inputs without a result: owner, nonce, operators, IDs, counts and key', async () => {
     const ops = fixtureOperators([1, 2, 3, 4]);
     const bad: Array<[string, Record<string, unknown>, RegExp]> = [
