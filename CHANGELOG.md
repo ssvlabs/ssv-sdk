@@ -3,6 +3,7 @@
 ### Fixes
 
 - point hoodi at its new SSV contracts: setter `0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2`, getter `0x1CF2b0faf2137CeEfC308D79b0f5ed5EF8025D64`
+  - the new registry starts empty: operators, clusters and validators from the retired hoodi contracts do not carry over and must be registered again
 
 ### Chores
 
