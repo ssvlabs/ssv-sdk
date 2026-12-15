@@ -1,3 +1,4 @@
+import { ShareRegistrationMetadata } from '../../share-pop/metadata';
 import { IKeySharesPartialPayload, IKeySharesPayload } from '../../interfaces';
 /**
  * Key Shares Payload
@@ -6,6 +7,12 @@ export declare class KeySharesPayload implements IKeySharesPayload {
     sharesData: string;
     publicKey: string;
     operatorIds: number[];
+    /**
+     * Registration metadata: the owner, nonce, chain ID and contract a generated
+     * payload was signed for (set by `sdk.utils.generateKeyShares`). Declared
+     * without an initializer, so other payloads keep their exact shape.
+     */
+    registration?: ShareRegistrationMetadata;
     /**
      * Converts arrays of public and private keys to a single hexadecimal string.
      * @param publicKeys Array of public keys.

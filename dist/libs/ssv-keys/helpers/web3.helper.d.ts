@@ -14,7 +14,7 @@ declare const hexArrayToBytes: (hexArr: string[]) => Buffer;
  * @param {string} privateKeyHex - Hexadecimal representation of the private key.
  * @returns {Promise<string>} - A promise that resolves to the BLS signature in hexadecimal format.
  *
- * The function initializes the BLS library if needed, deserializes the private key from a hexadecimal string,
+ * The function awaits the shared BLS initialization, deserializes the private key from a hexadecimal string,
  * computes the Keccak-256 hash of the data, signs the hashed data using the deserialized private key,
  * and returns the signature in hexadecimal format, prefixed with '0x'.
  */
@@ -28,7 +28,7 @@ declare const buildSignature: (dataToSign: string, privateKeyHex: string) => Pro
  * @throws {SingleSharesSignatureInvalid} - Throws an error if the signature is invalid.
  * @returns {Promise<void>} - Resolves when the signature is successfully verified.
  *
- * The function initializes the BLS library if needed, deserializes the public key and signature from hexadecimal strings,
+ * The function awaits the shared BLS initialization, deserializes the public key and signature from hexadecimal strings,
  * computes the Keccak-256 hash of the signed data, and verifies the signature using the deserialized public key.
  */
 declare const validateSignature: (signedData: string, signatureHex: string, publicKey: string) => Promise<void>;

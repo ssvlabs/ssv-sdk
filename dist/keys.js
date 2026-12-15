@@ -1,9 +1,10 @@
 "use strict";
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-const KeyShares = require("./KeyShares-VvUXAbl_.js");
-exports.KeyShares = KeyShares.KeyShares;
-exports.KeySharesItem = KeyShares.KeySharesItem;
-exports.OperatorPublicKeyError = KeyShares.OperatorPublicKeyError;
-exports.OperatorsCountsMismatchError = KeyShares.OperatorsCountsMismatchError;
-exports.SSVKeys = KeyShares.SSVKeys;
-exports.SSVKeysException = KeyShares.SSVKeysException;
+const create = require("./create-D-5z0GOL.js");
+exports.KeyShares = create.KeyShares;
+exports.KeySharesItem = create.KeySharesItem;
+exports.OperatorPublicKeyError = create.OperatorPublicKeyError;
+exports.OperatorsCountsMismatchError = create.OperatorsCountsMismatchError;
+exports.SSVKeys = create.SSVKeys;
+exports.SSVKeysException = create.SSVKeysException;
+exports.createShares = create.createShares;

@@ -8,10 +8,17 @@ type ValidatedKeysharesArgs = {
     operatorIds: string[];
     ownerAddress?: Address;
 };
-export declare const validateSharesPreRegistration: (config: ConfigReturnType, { keyshares, operatorIds, ownerAddress }: ValidatedKeysharesArgs) => Promise<{
+type NotRegistrableKeyshares = {
+    item: KeySharesItem;
+    reason: string;
+};
+export declare const validateSharesPreRegistration: (config: ConfigReturnType, args: ValidatedKeysharesArgs) => Promise<{
     available: KeySharesItem[];
     registered: KeySharesItem[];
     incorrect: KeySharesItem[];
+    /** Structurally accepted bare PoP entries, also listed in `available`. */
+    unverified: KeySharesItem[];
+    notRegistrable: NotRegistrableKeyshares[];
 }>;
 type ValidatedKeysharesJSONArgs = {
     account: Address;
@@ -19,8 +26,24 @@ type ValidatedKeysharesJSONArgs = {
     keyshares: string | object;
 };
 export declare const validateKeysharesJSON: ({ account, operators, keyshares, }: ValidatedKeysharesJSONArgs) => Promise<KeySharesItem[]>;
+/**
+ * Reads the first ValidatorAdded event of a transaction receipt. A legacy
+ * layout event keeps the parse-only result (`false` without an event). A PoP
+ * layout event is verified with its owner, the instance's chain ID and SSV
+ * contract and the owner nonce proven from the block's logs and the
+ * subgraph; the result names `verified`, `invalid` or `unverifiable`.
+ */
 export declare const validateEvent: (config: ConfigReturnType, hash: Hash) => Promise<false | {
     sharesPublicKeys: string[];
     encryptedKeys: string[];
+} | {
+    status: "invalid";
+    reason: string;
+    failedStep: import('../../ssv-keys/share-pop').SharePoPStep;
+    operatorId?: bigint;
+    ownerNonce: number;
+} | {
+    status: "unverifiable";
+    reason: string;
 }>;
 export {};

@@ -6,6 +6,7 @@ export declare const globals: {
         readonly DECA_CLUSTER: 10;
         readonly TRISKAIDEKA_CLUSTER: 13;
     };
+    /** PoP batch limits per registration transaction, by cluster size. */
     FIXED_VALIDATORS_COUNT_PER_CLUSTER_SIZE: {
         QUAD_CLUSTER: number;
         SEPT_CLUSTER: number;

@@ -1,11 +1,483 @@
-"use strict";
-const bls = require("bls-eth-wasm");
-const crypto$1 = require("crypto");
-const viem = require("viem");
-const classValidator = require("class-validator");
-(async () => {
-  await bls.init(bls.BLS12_381);
-})();
+import crypto$1 from "crypto";
+import { keccak256, toHex, sha256 as sha256$1, toBytes, fromHex, getAddress, hexToBytes, isAddress, bytesToHex } from "viem";
+import bls from "bls-eth-wasm";
+import { ValidatorConstraint, registerDecorator, IsNotEmpty, IsDefined, IsInt, IsString, validateSync, IsOptional, IsNumber, Length, ValidateNested } from "class-validator";
+let ready;
+const ensureBls = () => {
+  if (!ready) {
+    const attempt = bls.init(bls.BLS12_381).catch((error) => {
+      if (ready === attempt) ready = void 0;
+      throw error;
+    });
+    ready = attempt;
+  }
+  return ready;
+};
+ensureBls().catch(() => void 0);
+var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
+function getDefaultExportFromCjs(x) {
+  return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
+}
+var scrypt = { exports: {} };
+(function(module, exports$1) {
+  (function(root) {
+    const MAX_VALUE = 2147483647;
+    function SHA256(m) {
+      const K = new Uint32Array([
+        1116352408,
+        1899447441,
+        3049323471,
+        3921009573,
+        961987163,
+        1508970993,
+        2453635748,
+        2870763221,
+        3624381080,
+        310598401,
+        607225278,
+        1426881987,
+        1925078388,
+        2162078206,
+        2614888103,
+        3248222580,
+        3835390401,
+        4022224774,
+        264347078,
+        604807628,
+        770255983,
+        1249150122,
+        1555081692,
+        1996064986,
+        2554220882,
+        2821834349,
+        2952996808,
+        3210313671,
+        3336571891,
+        3584528711,
+        113926993,
+        338241895,
+        666307205,
+        773529912,
+        1294757372,
+        1396182291,
+        1695183700,
+        1986661051,
+        2177026350,
+        2456956037,
+        2730485921,
+        2820302411,
+        3259730800,
+        3345764771,
+        3516065817,
+        3600352804,
+        4094571909,
+        275423344,
+        430227734,
+        506948616,
+        659060556,
+        883997877,
+        958139571,
+        1322822218,
+        1537002063,
+        1747873779,
+        1955562222,
+        2024104815,
+        2227730452,
+        2361852424,
+        2428436474,
+        2756734187,
+        3204031479,
+        3329325298
+      ]);
+      let h0 = 1779033703, h1 = 3144134277, h2 = 1013904242, h3 = 2773480762;
+      let h4 = 1359893119, h5 = 2600822924, h6 = 528734635, h7 = 1541459225;
+      const w = new Uint32Array(64);
+      function blocks(p2) {
+        let off = 0, len = p2.length;
+        while (len >= 64) {
+          let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7, u, i2, j, t1, t2;
+          for (i2 = 0; i2 < 16; i2++) {
+            j = off + i2 * 4;
+            w[i2] = (p2[j] & 255) << 24 | (p2[j + 1] & 255) << 16 | (p2[j + 2] & 255) << 8 | p2[j + 3] & 255;
+          }
+          for (i2 = 16; i2 < 64; i2++) {
+            u = w[i2 - 2];
+            t1 = (u >>> 17 | u << 32 - 17) ^ (u >>> 19 | u << 32 - 19) ^ u >>> 10;
+            u = w[i2 - 15];
+            t2 = (u >>> 7 | u << 32 - 7) ^ (u >>> 18 | u << 32 - 18) ^ u >>> 3;
+            w[i2] = (t1 + w[i2 - 7] | 0) + (t2 + w[i2 - 16] | 0) | 0;
+          }
+          for (i2 = 0; i2 < 64; i2++) {
+            t1 = (((e >>> 6 | e << 32 - 6) ^ (e >>> 11 | e << 32 - 11) ^ (e >>> 25 | e << 32 - 25)) + (e & f ^ ~e & g) | 0) + (h + (K[i2] + w[i2] | 0) | 0) | 0;
+            t2 = ((a >>> 2 | a << 32 - 2) ^ (a >>> 13 | a << 32 - 13) ^ (a >>> 22 | a << 32 - 22)) + (a & b ^ a & c ^ b & c) | 0;
+            h = g;
+            g = f;
+            f = e;
+            e = d + t1 | 0;
+            d = c;
+            c = b;
+            b = a;
+            a = t1 + t2 | 0;
+          }
+          h0 = h0 + a | 0;
+          h1 = h1 + b | 0;
+          h2 = h2 + c | 0;
+          h3 = h3 + d | 0;
+          h4 = h4 + e | 0;
+          h5 = h5 + f | 0;
+          h6 = h6 + g | 0;
+          h7 = h7 + h | 0;
+          off += 64;
+          len -= 64;
+        }
+      }
+      blocks(m);
+      let i, bytesLeft = m.length % 64, bitLenHi = m.length / 536870912 | 0, bitLenLo = m.length << 3, numZeros = bytesLeft < 56 ? 56 : 120, p = m.slice(m.length - bytesLeft, m.length);
+      p.push(128);
+      for (i = bytesLeft + 1; i < numZeros; i++) {
+        p.push(0);
+      }
+      p.push(bitLenHi >>> 24 & 255);
+      p.push(bitLenHi >>> 16 & 255);
+      p.push(bitLenHi >>> 8 & 255);
+      p.push(bitLenHi >>> 0 & 255);
+      p.push(bitLenLo >>> 24 & 255);
+      p.push(bitLenLo >>> 16 & 255);
+      p.push(bitLenLo >>> 8 & 255);
+      p.push(bitLenLo >>> 0 & 255);
+      blocks(p);
+      return [
+        h0 >>> 24 & 255,
+        h0 >>> 16 & 255,
+        h0 >>> 8 & 255,
+        h0 >>> 0 & 255,
+        h1 >>> 24 & 255,
+        h1 >>> 16 & 255,
+        h1 >>> 8 & 255,
+        h1 >>> 0 & 255,
+        h2 >>> 24 & 255,
+        h2 >>> 16 & 255,
+        h2 >>> 8 & 255,
+        h2 >>> 0 & 255,
+        h3 >>> 24 & 255,
+        h3 >>> 16 & 255,
+        h3 >>> 8 & 255,
+        h3 >>> 0 & 255,
+        h4 >>> 24 & 255,
+        h4 >>> 16 & 255,
+        h4 >>> 8 & 255,
+        h4 >>> 0 & 255,
+        h5 >>> 24 & 255,
+        h5 >>> 16 & 255,
+        h5 >>> 8 & 255,
+        h5 >>> 0 & 255,
+        h6 >>> 24 & 255,
+        h6 >>> 16 & 255,
+        h6 >>> 8 & 255,
+        h6 >>> 0 & 255,
+        h7 >>> 24 & 255,
+        h7 >>> 16 & 255,
+        h7 >>> 8 & 255,
+        h7 >>> 0 & 255
+      ];
+    }
+    function PBKDF2_HMAC_SHA256_OneIter(password, salt, dkLen) {
+      password = password.length <= 64 ? password : SHA256(password);
+      const innerLen = 64 + salt.length + 4;
+      const inner = new Array(innerLen);
+      const outerKey = new Array(64);
+      let i;
+      let dk = [];
+      for (i = 0; i < 64; i++) {
+        inner[i] = 54;
+      }
+      for (i = 0; i < password.length; i++) {
+        inner[i] ^= password[i];
+      }
+      for (i = 0; i < salt.length; i++) {
+        inner[64 + i] = salt[i];
+      }
+      for (i = innerLen - 4; i < innerLen; i++) {
+        inner[i] = 0;
+      }
+      for (i = 0; i < 64; i++) outerKey[i] = 92;
+      for (i = 0; i < password.length; i++) outerKey[i] ^= password[i];
+      function incrementCounter() {
+        for (let i2 = innerLen - 1; i2 >= innerLen - 4; i2--) {
+          inner[i2]++;
+          if (inner[i2] <= 255) return;
+          inner[i2] = 0;
+        }
+      }
+      while (dkLen >= 32) {
+        incrementCounter();
+        dk = dk.concat(SHA256(outerKey.concat(SHA256(inner))));
+        dkLen -= 32;
+      }
+      if (dkLen > 0) {
+        incrementCounter();
+        dk = dk.concat(SHA256(outerKey.concat(SHA256(inner))).slice(0, dkLen));
+      }
+      return dk;
+    }
+    function blockmix_salsa8(BY, Yi, r, x, _X) {
+      let i;
+      arraycopy(BY, (2 * r - 1) * 16, _X, 0, 16);
+      for (i = 0; i < 2 * r; i++) {
+        blockxor(BY, i * 16, _X, 16);
+        salsa20_8(_X, x);
+        arraycopy(_X, 0, BY, Yi + i * 16, 16);
+      }
+      for (i = 0; i < r; i++) {
+        arraycopy(BY, Yi + i * 2 * 16, BY, i * 16, 16);
+      }
+      for (i = 0; i < r; i++) {
+        arraycopy(BY, Yi + (i * 2 + 1) * 16, BY, (i + r) * 16, 16);
+      }
+    }
+    function R(a, b) {
+      return a << b | a >>> 32 - b;
+    }
+    function salsa20_8(B, x) {
+      arraycopy(B, 0, x, 0, 16);
+      for (let i = 8; i > 0; i -= 2) {
+        x[4] ^= R(x[0] + x[12], 7);
+        x[8] ^= R(x[4] + x[0], 9);
+        x[12] ^= R(x[8] + x[4], 13);
+        x[0] ^= R(x[12] + x[8], 18);
+        x[9] ^= R(x[5] + x[1], 7);
+        x[13] ^= R(x[9] + x[5], 9);
+        x[1] ^= R(x[13] + x[9], 13);
+        x[5] ^= R(x[1] + x[13], 18);
+        x[14] ^= R(x[10] + x[6], 7);
+        x[2] ^= R(x[14] + x[10], 9);
+        x[6] ^= R(x[2] + x[14], 13);
+        x[10] ^= R(x[6] + x[2], 18);
+        x[3] ^= R(x[15] + x[11], 7);
+        x[7] ^= R(x[3] + x[15], 9);
+        x[11] ^= R(x[7] + x[3], 13);
+        x[15] ^= R(x[11] + x[7], 18);
+        x[1] ^= R(x[0] + x[3], 7);
+        x[2] ^= R(x[1] + x[0], 9);
+        x[3] ^= R(x[2] + x[1], 13);
+        x[0] ^= R(x[3] + x[2], 18);
+        x[6] ^= R(x[5] + x[4], 7);
+        x[7] ^= R(x[6] + x[5], 9);
+        x[4] ^= R(x[7] + x[6], 13);
+        x[5] ^= R(x[4] + x[7], 18);
+        x[11] ^= R(x[10] + x[9], 7);
+        x[8] ^= R(x[11] + x[10], 9);
+        x[9] ^= R(x[8] + x[11], 13);
+        x[10] ^= R(x[9] + x[8], 18);
+        x[12] ^= R(x[15] + x[14], 7);
+        x[13] ^= R(x[12] + x[15], 9);
+        x[14] ^= R(x[13] + x[12], 13);
+        x[15] ^= R(x[14] + x[13], 18);
+      }
+      for (let i = 0; i < 16; ++i) {
+        B[i] += x[i];
+      }
+    }
+    function blockxor(S2, Si, D3, len) {
+      for (let i = 0; i < len; i++) {
+        D3[i] ^= S2[Si + i];
+      }
+    }
+    function arraycopy(src, srcPos, dest, destPos, length) {
+      while (length--) {
+        dest[destPos++] = src[srcPos++];
+      }
+    }
+    function checkBufferish(o) {
+      if (!o || typeof o.length !== "number") {
+        return false;
+      }
+      for (let i = 0; i < o.length; i++) {
+        const v = o[i];
+        if (typeof v !== "number" || v % 1 || v < 0 || v >= 256) {
+          return false;
+        }
+      }
+      return true;
+    }
+    function ensureInteger(value, name) {
+      if (typeof value !== "number" || value % 1) {
+        throw new Error("invalid " + name);
+      }
+      return value;
+    }
+    function _scrypt(password, salt, N, r, p, dkLen, callback) {
+      N = ensureInteger(N, "N");
+      r = ensureInteger(r, "r");
+      p = ensureInteger(p, "p");
+      dkLen = ensureInteger(dkLen, "dkLen");
+      if (N === 0 || (N & N - 1) !== 0) {
+        throw new Error("N must be power of 2");
+      }
+      if (N > MAX_VALUE / 128 / r) {
+        throw new Error("N too large");
+      }
+      if (r > MAX_VALUE / 128 / p) {
+        throw new Error("r too large");
+      }
+      if (!checkBufferish(password)) {
+        throw new Error("password must be an array or buffer");
+      }
+      password = Array.prototype.slice.call(password);
+      if (!checkBufferish(salt)) {
+        throw new Error("salt must be an array or buffer");
+      }
+      salt = Array.prototype.slice.call(salt);
+      let b = PBKDF2_HMAC_SHA256_OneIter(password, salt, p * 128 * r);
+      const B = new Uint32Array(p * 32 * r);
+      for (let i = 0; i < B.length; i++) {
+        const j = i * 4;
+        B[i] = (b[j + 3] & 255) << 24 | (b[j + 2] & 255) << 16 | (b[j + 1] & 255) << 8 | (b[j + 0] & 255) << 0;
+      }
+      const XY = new Uint32Array(64 * r);
+      const V = new Uint32Array(32 * r * N);
+      const Yi = 32 * r;
+      const x = new Uint32Array(16);
+      const _X = new Uint32Array(16);
+      const totalOps = p * N * 2;
+      let currentOp = 0;
+      let lastPercent10 = null;
+      let stop = false;
+      let state = 0;
+      let i0 = 0, i1;
+      let Bi;
+      const limit = callback ? parseInt(1e3 / r) : 4294967295;
+      const nextTick = typeof setImmediate !== "undefined" ? setImmediate : setTimeout;
+      const incrementalSMix = function() {
+        if (stop) {
+          return callback(new Error("cancelled"), currentOp / totalOps);
+        }
+        let steps;
+        switch (state) {
+          case 0:
+            Bi = i0 * 32 * r;
+            arraycopy(B, Bi, XY, 0, Yi);
+            state = 1;
+            i1 = 0;
+          // Fall through
+          case 1:
+            steps = N - i1;
+            if (steps > limit) {
+              steps = limit;
+            }
+            for (let i = 0; i < steps; i++) {
+              arraycopy(XY, 0, V, (i1 + i) * Yi, Yi);
+              blockmix_salsa8(XY, Yi, r, x, _X);
+            }
+            i1 += steps;
+            currentOp += steps;
+            if (callback) {
+              const percent10 = parseInt(1e3 * currentOp / totalOps);
+              if (percent10 !== lastPercent10) {
+                stop = callback(null, currentOp / totalOps);
+                if (stop) {
+                  break;
+                }
+                lastPercent10 = percent10;
+              }
+            }
+            if (i1 < N) {
+              break;
+            }
+            i1 = 0;
+            state = 2;
+          // Fall through
+          case 2:
+            steps = N - i1;
+            if (steps > limit) {
+              steps = limit;
+            }
+            for (let i = 0; i < steps; i++) {
+              const offset = (2 * r - 1) * 16;
+              const j = XY[offset] & N - 1;
+              blockxor(V, j * Yi, XY, Yi);
+              blockmix_salsa8(XY, Yi, r, x, _X);
+            }
+            i1 += steps;
+            currentOp += steps;
+            if (callback) {
+              const percent10 = parseInt(1e3 * currentOp / totalOps);
+              if (percent10 !== lastPercent10) {
+                stop = callback(null, currentOp / totalOps);
+                if (stop) {
+                  break;
+                }
+                lastPercent10 = percent10;
+              }
+            }
+            if (i1 < N) {
+              break;
+            }
+            arraycopy(XY, 0, B, Bi, Yi);
+            i0++;
+            if (i0 < p) {
+              state = 0;
+              break;
+            }
+            b = [];
+            for (let i = 0; i < B.length; i++) {
+              b.push(B[i] >> 0 & 255);
+              b.push(B[i] >> 8 & 255);
+              b.push(B[i] >> 16 & 255);
+              b.push(B[i] >> 24 & 255);
+            }
+            const derivedKey = PBKDF2_HMAC_SHA256_OneIter(password, b, dkLen);
+            if (callback) {
+              callback(null, 1, derivedKey);
+            }
+            return derivedKey;
+        }
+        if (callback) {
+          nextTick(incrementalSMix);
+        }
+      };
+      if (!callback) {
+        while (true) {
+          const derivedKey = incrementalSMix();
+          if (derivedKey != void 0) {
+            return derivedKey;
+          }
+        }
+      }
+      incrementalSMix();
+    }
+    const lib2 = {
+      scrypt: function(password, salt, N, r, p, dkLen, progressCallback) {
+        return new Promise(function(resolve, reject) {
+          let lastProgress = 0;
+          if (progressCallback) {
+            progressCallback(0);
+          }
+          _scrypt(password, salt, N, r, p, dkLen, function(error, progress, key) {
+            if (error) {
+              reject(error);
+            } else if (key) {
+              if (progressCallback && lastProgress !== 1) {
+                progressCallback(1);
+              }
+              resolve(new Uint8Array(key));
+            } else if (progressCallback && progress !== lastProgress) {
+              lastProgress = progress;
+              return progressCallback(progress);
+            }
+          });
+        });
+      },
+      syncScrypt: function(password, salt, N, r, p, dkLen) {
+        return new Uint8Array(_scrypt(password, salt, N, r, p, dkLen));
+      }
+    };
+    {
+      module.exports = lib2;
+    }
+  })();
+})(scrypt);
+var scryptExports = scrypt.exports;
 class SSVKeysException extends Error {
   trace;
   constructor(message) {
@@ -61,10 +533,199 @@ class OwnerNonceFormatError extends SSVKeysException {
     this.data = data;
   }
 }
-var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
-function getDefaultExportFromCjs(x) {
-  return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
+class EthereumKeyStore {
+  keyStoreData;
+  privateKey = "";
+  constructor(keyStoreData) {
+    if (!keyStoreData) {
+      throw new KeyStoreDataFormatError(
+        keyStoreData,
+        "Key store data should be JSON or string"
+      );
+    }
+    this.keyStoreData = typeof keyStoreData === "string" ? JSON.parse(keyStoreData) : keyStoreData;
+    if (!this.keyStoreData.version) {
+      throw new KeyStoreInvalidError(
+        this.keyStoreData,
+        "Invalid keystore file"
+      );
+    }
+  }
+  // getPublicKey(): string {
+  //   if (this.keyStoreData) {
+  //     switch (this.keyStoreData.version ?? this.keyStoreData.Version) {
+  //       case 1:
+  //         return this.keyStoreData.Address;
+  //       case 3:
+  //         return this.keyStoreData.id;
+  //       case 4:
+  //         return this.keyStoreData.pubkey;
+  //     }
+  //   }
+  //   return '';
+  // }
+  async getPrivateKey(password = "") {
+    if (this.privateKey) return this.privateKey;
+    switch (this.keyStoreData.version) {
+      case 3:
+        this.privateKey = await this.fromV3(this.keyStoreData, password);
+        break;
+      case 4:
+        this.privateKey = await this.fromCustomV4(this.keyStoreData, password);
+        break;
+      default:
+        throw new EthereumWalletError("Unsupported keystore version");
+    }
+    if (!this.privateKey) {
+      throw new KeyStorePasswordError("Invalid password");
+    }
+    return this.privateKey;
+  }
+  async fromV3(json, password) {
+    if (!json.crypto && json.Crypto) json.crypto = json.Crypto;
+    const kdfparams = json.crypto.kdfparams;
+    const salt = Buffer.from(kdfparams.salt, "hex");
+    const dklen = kdfparams.dklen;
+    let derivedKey;
+    if (json.crypto.kdf === "scrypt") {
+      derivedKey = scryptExports.syncScrypt(
+        Buffer.from(password),
+        salt,
+        kdfparams.n,
+        kdfparams.r,
+        kdfparams.p,
+        dklen
+      );
+    } else if (json.crypto.kdf === "pbkdf2") {
+      if (kdfparams.prf !== "hmac-sha256")
+        throw new EthereumWalletError("Unsupported PBKDF2 params");
+      derivedKey = crypto$1.pbkdf2Sync(
+        Buffer.from(password),
+        salt,
+        kdfparams.c,
+        dklen,
+        "sha256"
+      );
+    } else {
+      throw new EthereumWalletError("Unsupported kdf type");
+    }
+    const ciphertext = Buffer.from(json.crypto.ciphertext, "hex");
+    const macCheck = Buffer.concat([
+      Buffer.from(derivedKey.slice(16, 32)),
+      ciphertext
+    ]);
+    const mac = keccak256(toHex(macCheck)).replace(/^0x/, "");
+    if (mac !== json.crypto.mac.toLowerCase()) {
+      throw new EthereumWalletError("Invalid password");
+    }
+    const decipher = crypto$1.createDecipheriv(
+      json.crypto.cipher,
+      Buffer.from(derivedKey.slice(0, 16)),
+      Buffer.from(json.crypto.cipherparams.iv, "hex")
+    );
+    const seed = this.runCipherBuffer(decipher, ciphertext);
+    return seed.toString("hex");
+  }
+  async fromCustomV4(input, password) {
+    if (input.version !== 4) {
+      throw new EthereumWalletError("Not a V4 wallet");
+    }
+    let derivedKey;
+    const { kdf, cipher, checksum } = input.crypto;
+    const salt = Buffer.from(kdf.params.salt, "hex");
+    const dklen = kdf.params.dklen;
+    if (kdf.function === "scrypt") {
+      const { n, r, p } = kdf.params;
+      derivedKey = scryptExports.syncScrypt(Buffer.from(password), salt, n, r, p, dklen);
+    } else if (kdf.function === "pbkdf2") {
+      const { c, prf } = kdf.params;
+      if (prf !== "hmac-sha256") {
+        throw new EthereumWalletError("Unsupported parameters to PBKDF2");
+      }
+      derivedKey = crypto$1.pbkdf2Sync(
+        Buffer.from(password),
+        salt,
+        c,
+        dklen,
+        "sha256"
+      );
+    } else {
+      throw new EthereumWalletError("Unsupported key derivation scheme");
+    }
+    const ciphertext = Buffer.from(cipher.message, "hex");
+    const checksumBuffer = Buffer.concat([
+      Buffer.from(derivedKey.slice(16, 32)),
+      ciphertext
+    ]);
+    const hashFn = checksum.function === "sha256" ? sha256$1 : keccak256;
+    const calculatedMac = hashFn(toHex(checksumBuffer));
+    if (calculatedMac.replace(/^0x/, "") !== checksum.message.toLowerCase()) {
+      throw new EthereumWalletError("Invalid password");
+    }
+    const decipher = crypto$1.createDecipheriv(
+      cipher.function,
+      Buffer.from(derivedKey.slice(0, 16)),
+      Buffer.from(cipher.params.iv, "hex")
+    );
+    const seed = this.runCipherBuffer(decipher, ciphertext);
+    return seed.toString("hex");
+  }
+  runCipherBuffer(cipher, data) {
+    return Buffer.concat([cipher.update(data), cipher.final()]);
+  }
+  // getViemAccount() {
+  //   if (!this.privateKey) throw new Error('Private key not loaded yet');
+  //   return privateKeyToAccount(`0x${this.privateKey}`);
+  // }
 }
+class BLSDeserializeError extends SSVKeysException {
+  publicKey;
+  constructor(publicKey, message) {
+    super(message);
+    this.publicKey = publicKey;
+  }
+}
+class SingleSharesSignatureInvalid extends SSVKeysException {
+  data;
+  constructor(data, message) {
+    super(message);
+    this.data = data;
+  }
+}
+const hexArrayToBytes = (hexArr) => {
+  const uint8Array = new Uint8Array(
+    hexArr.flatMap((hex) => Array.from(toBytes(hex)))
+  );
+  return Buffer.from(uint8Array);
+};
+const buildSignature = async (dataToSign, privateKeyHex) => {
+  await ensureBls();
+  const privateKey = bls.deserializeHexStrToSecretKey(
+    privateKeyHex.replace("0x", "")
+  );
+  const messageHash = keccak256(toBytes(dataToSign));
+  const messageBytes = fromHex(messageHash, "bytes");
+  const signature = privateKey.sign(messageBytes);
+  const signatureHex = signature.serializeToHexStr();
+  return `0x${signatureHex}`;
+};
+const validateSignature = async (signedData, signatureHex, publicKey) => {
+  await ensureBls();
+  const blsPublicKey = bls.deserializeHexStrToPublicKey(
+    publicKey.replace("0x", "")
+  );
+  const signature = bls.deserializeHexStrToSignature(
+    signatureHex.replace("0x", "")
+  );
+  const messageHashHex = keccak256(toBytes(signedData));
+  const messageHashBytes = fromHex(messageHashHex, "bytes");
+  if (!blsPublicKey.verify(signature, messageHashBytes)) {
+    throw new SingleSharesSignatureInvalid(
+      signatureHex,
+      "Single shares signature is invalid"
+    );
+  }
+};
 var forge$C = {
   // default options
   options: {
@@ -11397,15 +12058,15 @@ pki$2.verifyCertificateChain = function(caStore, chain, options) {
         if (!forge$b.util.isArray(parents)) {
           parents = [parents];
         }
-        var verified = false;
-        while (!verified && parents.length > 0) {
+        var verified2 = false;
+        while (!verified2 && parents.length > 0) {
           parent = parents.shift();
           try {
-            verified = parent.verify(cert);
+            verified2 = parent.verify(cert);
           } catch (ex) {
           }
         }
-        if (!verified) {
+        if (!verified2) {
           error = {
             message: "Certificate signature is invalid.",
             error: pki$2.certificateError.bad_certificate
@@ -17497,6 +18158,9 @@ class ForgeEncrypt {
     return lib.pki.privateKeyToPem(this.privateKey);
   }
 }
+function pemToPublicKey(pem2) {
+  return lib.pki.publicKeyFromPem(pem2);
+}
 class DuplicatedOperatorIdError extends SSVKeysException {
   operator;
   constructor(operator, message) {
@@ -17584,735 +18248,6 @@ const OperatorPublicKeyValidator$1 = (publicKey) => {
   return true;
 };
 const isOperatorsLengthValid = (length) => length >= 4 && length <= 13 && length % 3 === 1;
-class ThresholdInvalidOperatorsLengthError extends SSVKeysException {
-  operators;
-  constructor(operators, message) {
-    super(message);
-    this.operators = operators;
-  }
-}
-class ThresholdInvalidOperatorIdError extends SSVKeysException {
-  operator;
-  constructor(operator, message) {
-    super(message);
-    this.operator = operator;
-  }
-}
-class Threshold {
-  publicKey;
-  privateKey;
-  shares = [];
-  static get DEFAULT_THRESHOLD_NUMBER() {
-    return 3;
-  }
-  /**
-   * Receives list of operators IDs.
-   *  len(operator IDs) := 3 * F + 1
-   *
-   * If F calculated from this formula is not integer number - it will raise exception.
-   * Generate keys and return promise
-   */
-  async create(privateKeyString, operatorIds) {
-    if (!privateKeyString.startsWith("0x")) {
-      throw new PrivateKeyFormatError(
-        privateKeyString,
-        "The private key must be provided in the 0x format."
-      );
-    }
-    operatorIds.map((operatorId) => {
-      if (!Number.isInteger(operatorId)) {
-        throw new ThresholdInvalidOperatorIdError(
-          operatorId,
-          `Operator must be integer. Got: ${operatorId}`
-        );
-      }
-    });
-    if (!isOperatorsLengthValid(operatorIds.length)) {
-      throw new ThresholdInvalidOperatorsLengthError(
-        operatorIds,
-        "Invalid operators amount. Enter an 3f+1 compatible amount of operator ids."
-      );
-    }
-    const msk = [];
-    const mpk = [];
-    if (!bls.deserializeHexStrToSecretKey) {
-      await bls.init(bls.BLS12_381);
-    }
-    this.privateKey = bls.deserializeHexStrToSecretKey(
-      privateKeyString.replace("0x", "")
-    );
-    this.publicKey = this.privateKey.getPublicKey();
-    msk.push(this.privateKey);
-    mpk.push(this.publicKey);
-    const F = (operatorIds.length - 1) / 3;
-    for (let i = 1; i < operatorIds.length - F; i += 1) {
-      const sk = new bls.SecretKey();
-      sk.setByCSPRNG();
-      msk.push(sk);
-      const pk = sk.getPublicKey();
-      mpk.push(pk);
-    }
-    for (const operatorId of operatorIds) {
-      const id = new bls.Id();
-      id.setInt(operatorId);
-      const shareSecretKey = new bls.SecretKey();
-      shareSecretKey.share(msk, id);
-      const sharePublicKey = new bls.PublicKey();
-      sharePublicKey.share(mpk, id);
-      this.shares.push({
-        privateKey: `0x${shareSecretKey.serializeToHexStr()}`,
-        publicKey: `0x${sharePublicKey.serializeToHexStr()}`,
-        id
-      });
-    }
-    const response = {
-      privateKey: `0x${this.privateKey.serializeToHexStr()}`,
-      publicKey: `0x${this.publicKey.serializeToHexStr()}`,
-      shares: this.shares
-    };
-    return response;
-  }
-}
-var scrypt = { exports: {} };
-(function(module2, exports$1) {
-  (function(root) {
-    const MAX_VALUE = 2147483647;
-    function SHA256(m) {
-      const K = new Uint32Array([
-        1116352408,
-        1899447441,
-        3049323471,
-        3921009573,
-        961987163,
-        1508970993,
-        2453635748,
-        2870763221,
-        3624381080,
-        310598401,
-        607225278,
-        1426881987,
-        1925078388,
-        2162078206,
-        2614888103,
-        3248222580,
-        3835390401,
-        4022224774,
-        264347078,
-        604807628,
-        770255983,
-        1249150122,
-        1555081692,
-        1996064986,
-        2554220882,
-        2821834349,
-        2952996808,
-        3210313671,
-        3336571891,
-        3584528711,
-        113926993,
-        338241895,
-        666307205,
-        773529912,
-        1294757372,
-        1396182291,
-        1695183700,
-        1986661051,
-        2177026350,
-        2456956037,
-        2730485921,
-        2820302411,
-        3259730800,
-        3345764771,
-        3516065817,
-        3600352804,
-        4094571909,
-        275423344,
-        430227734,
-        506948616,
-        659060556,
-        883997877,
-        958139571,
-        1322822218,
-        1537002063,
-        1747873779,
-        1955562222,
-        2024104815,
-        2227730452,
-        2361852424,
-        2428436474,
-        2756734187,
-        3204031479,
-        3329325298
-      ]);
-      let h0 = 1779033703, h1 = 3144134277, h2 = 1013904242, h3 = 2773480762;
-      let h4 = 1359893119, h5 = 2600822924, h6 = 528734635, h7 = 1541459225;
-      const w = new Uint32Array(64);
-      function blocks(p2) {
-        let off = 0, len = p2.length;
-        while (len >= 64) {
-          let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7, u, i2, j, t1, t2;
-          for (i2 = 0; i2 < 16; i2++) {
-            j = off + i2 * 4;
-            w[i2] = (p2[j] & 255) << 24 | (p2[j + 1] & 255) << 16 | (p2[j + 2] & 255) << 8 | p2[j + 3] & 255;
-          }
-          for (i2 = 16; i2 < 64; i2++) {
-            u = w[i2 - 2];
-            t1 = (u >>> 17 | u << 32 - 17) ^ (u >>> 19 | u << 32 - 19) ^ u >>> 10;
-            u = w[i2 - 15];
-            t2 = (u >>> 7 | u << 32 - 7) ^ (u >>> 18 | u << 32 - 18) ^ u >>> 3;
-            w[i2] = (t1 + w[i2 - 7] | 0) + (t2 + w[i2 - 16] | 0) | 0;
-          }
-          for (i2 = 0; i2 < 64; i2++) {
-            t1 = (((e >>> 6 | e << 32 - 6) ^ (e >>> 11 | e << 32 - 11) ^ (e >>> 25 | e << 32 - 25)) + (e & f ^ ~e & g) | 0) + (h + (K[i2] + w[i2] | 0) | 0) | 0;
-            t2 = ((a >>> 2 | a << 32 - 2) ^ (a >>> 13 | a << 32 - 13) ^ (a >>> 22 | a << 32 - 22)) + (a & b ^ a & c ^ b & c) | 0;
-            h = g;
-            g = f;
-            f = e;
-            e = d + t1 | 0;
-            d = c;
-            c = b;
-            b = a;
-            a = t1 + t2 | 0;
-          }
-          h0 = h0 + a | 0;
-          h1 = h1 + b | 0;
-          h2 = h2 + c | 0;
-          h3 = h3 + d | 0;
-          h4 = h4 + e | 0;
-          h5 = h5 + f | 0;
-          h6 = h6 + g | 0;
-          h7 = h7 + h | 0;
-          off += 64;
-          len -= 64;
-        }
-      }
-      blocks(m);
-      let i, bytesLeft = m.length % 64, bitLenHi = m.length / 536870912 | 0, bitLenLo = m.length << 3, numZeros = bytesLeft < 56 ? 56 : 120, p = m.slice(m.length - bytesLeft, m.length);
-      p.push(128);
-      for (i = bytesLeft + 1; i < numZeros; i++) {
-        p.push(0);
-      }
-      p.push(bitLenHi >>> 24 & 255);
-      p.push(bitLenHi >>> 16 & 255);
-      p.push(bitLenHi >>> 8 & 255);
-      p.push(bitLenHi >>> 0 & 255);
-      p.push(bitLenLo >>> 24 & 255);
-      p.push(bitLenLo >>> 16 & 255);
-      p.push(bitLenLo >>> 8 & 255);
-      p.push(bitLenLo >>> 0 & 255);
-      blocks(p);
-      return [
-        h0 >>> 24 & 255,
-        h0 >>> 16 & 255,
-        h0 >>> 8 & 255,
-        h0 >>> 0 & 255,
-        h1 >>> 24 & 255,
-        h1 >>> 16 & 255,
-        h1 >>> 8 & 255,
-        h1 >>> 0 & 255,
-        h2 >>> 24 & 255,
-        h2 >>> 16 & 255,
-        h2 >>> 8 & 255,
-        h2 >>> 0 & 255,
-        h3 >>> 24 & 255,
-        h3 >>> 16 & 255,
-        h3 >>> 8 & 255,
-        h3 >>> 0 & 255,
-        h4 >>> 24 & 255,
-        h4 >>> 16 & 255,
-        h4 >>> 8 & 255,
-        h4 >>> 0 & 255,
-        h5 >>> 24 & 255,
-        h5 >>> 16 & 255,
-        h5 >>> 8 & 255,
-        h5 >>> 0 & 255,
-        h6 >>> 24 & 255,
-        h6 >>> 16 & 255,
-        h6 >>> 8 & 255,
-        h6 >>> 0 & 255,
-        h7 >>> 24 & 255,
-        h7 >>> 16 & 255,
-        h7 >>> 8 & 255,
-        h7 >>> 0 & 255
-      ];
-    }
-    function PBKDF2_HMAC_SHA256_OneIter(password, salt, dkLen) {
-      password = password.length <= 64 ? password : SHA256(password);
-      const innerLen = 64 + salt.length + 4;
-      const inner = new Array(innerLen);
-      const outerKey = new Array(64);
-      let i;
-      let dk = [];
-      for (i = 0; i < 64; i++) {
-        inner[i] = 54;
-      }
-      for (i = 0; i < password.length; i++) {
-        inner[i] ^= password[i];
-      }
-      for (i = 0; i < salt.length; i++) {
-        inner[64 + i] = salt[i];
-      }
-      for (i = innerLen - 4; i < innerLen; i++) {
-        inner[i] = 0;
-      }
-      for (i = 0; i < 64; i++) outerKey[i] = 92;
-      for (i = 0; i < password.length; i++) outerKey[i] ^= password[i];
-      function incrementCounter() {
-        for (let i2 = innerLen - 1; i2 >= innerLen - 4; i2--) {
-          inner[i2]++;
-          if (inner[i2] <= 255) return;
-          inner[i2] = 0;
-        }
-      }
-      while (dkLen >= 32) {
-        incrementCounter();
-        dk = dk.concat(SHA256(outerKey.concat(SHA256(inner))));
-        dkLen -= 32;
-      }
-      if (dkLen > 0) {
-        incrementCounter();
-        dk = dk.concat(SHA256(outerKey.concat(SHA256(inner))).slice(0, dkLen));
-      }
-      return dk;
-    }
-    function blockmix_salsa8(BY, Yi, r, x, _X) {
-      let i;
-      arraycopy(BY, (2 * r - 1) * 16, _X, 0, 16);
-      for (i = 0; i < 2 * r; i++) {
-        blockxor(BY, i * 16, _X, 16);
-        salsa20_8(_X, x);
-        arraycopy(_X, 0, BY, Yi + i * 16, 16);
-      }
-      for (i = 0; i < r; i++) {
-        arraycopy(BY, Yi + i * 2 * 16, BY, i * 16, 16);
-      }
-      for (i = 0; i < r; i++) {
-        arraycopy(BY, Yi + (i * 2 + 1) * 16, BY, (i + r) * 16, 16);
-      }
-    }
-    function R(a, b) {
-      return a << b | a >>> 32 - b;
-    }
-    function salsa20_8(B, x) {
-      arraycopy(B, 0, x, 0, 16);
-      for (let i = 8; i > 0; i -= 2) {
-        x[4] ^= R(x[0] + x[12], 7);
-        x[8] ^= R(x[4] + x[0], 9);
-        x[12] ^= R(x[8] + x[4], 13);
-        x[0] ^= R(x[12] + x[8], 18);
-        x[9] ^= R(x[5] + x[1], 7);
-        x[13] ^= R(x[9] + x[5], 9);
-        x[1] ^= R(x[13] + x[9], 13);
-        x[5] ^= R(x[1] + x[13], 18);
-        x[14] ^= R(x[10] + x[6], 7);
-        x[2] ^= R(x[14] + x[10], 9);
-        x[6] ^= R(x[2] + x[14], 13);
-        x[10] ^= R(x[6] + x[2], 18);
-        x[3] ^= R(x[15] + x[11], 7);
-        x[7] ^= R(x[3] + x[15], 9);
-        x[11] ^= R(x[7] + x[3], 13);
-        x[15] ^= R(x[11] + x[7], 18);
-        x[1] ^= R(x[0] + x[3], 7);
-        x[2] ^= R(x[1] + x[0], 9);
-        x[3] ^= R(x[2] + x[1], 13);
-        x[0] ^= R(x[3] + x[2], 18);
-        x[6] ^= R(x[5] + x[4], 7);
-        x[7] ^= R(x[6] + x[5], 9);
-        x[4] ^= R(x[7] + x[6], 13);
-        x[5] ^= R(x[4] + x[7], 18);
-        x[11] ^= R(x[10] + x[9], 7);
-        x[8] ^= R(x[11] + x[10], 9);
-        x[9] ^= R(x[8] + x[11], 13);
-        x[10] ^= R(x[9] + x[8], 18);
-        x[12] ^= R(x[15] + x[14], 7);
-        x[13] ^= R(x[12] + x[15], 9);
-        x[14] ^= R(x[13] + x[12], 13);
-        x[15] ^= R(x[14] + x[13], 18);
-      }
-      for (let i = 0; i < 16; ++i) {
-        B[i] += x[i];
-      }
-    }
-    function blockxor(S2, Si, D3, len) {
-      for (let i = 0; i < len; i++) {
-        D3[i] ^= S2[Si + i];
-      }
-    }
-    function arraycopy(src, srcPos, dest, destPos, length) {
-      while (length--) {
-        dest[destPos++] = src[srcPos++];
-      }
-    }
-    function checkBufferish(o) {
-      if (!o || typeof o.length !== "number") {
-        return false;
-      }
-      for (let i = 0; i < o.length; i++) {
-        const v = o[i];
-        if (typeof v !== "number" || v % 1 || v < 0 || v >= 256) {
-          return false;
-        }
-      }
-      return true;
-    }
-    function ensureInteger(value, name) {
-      if (typeof value !== "number" || value % 1) {
-        throw new Error("invalid " + name);
-      }
-      return value;
-    }
-    function _scrypt(password, salt, N, r, p, dkLen, callback) {
-      N = ensureInteger(N, "N");
-      r = ensureInteger(r, "r");
-      p = ensureInteger(p, "p");
-      dkLen = ensureInteger(dkLen, "dkLen");
-      if (N === 0 || (N & N - 1) !== 0) {
-        throw new Error("N must be power of 2");
-      }
-      if (N > MAX_VALUE / 128 / r) {
-        throw new Error("N too large");
-      }
-      if (r > MAX_VALUE / 128 / p) {
-        throw new Error("r too large");
-      }
-      if (!checkBufferish(password)) {
-        throw new Error("password must be an array or buffer");
-      }
-      password = Array.prototype.slice.call(password);
-      if (!checkBufferish(salt)) {
-        throw new Error("salt must be an array or buffer");
-      }
-      salt = Array.prototype.slice.call(salt);
-      let b = PBKDF2_HMAC_SHA256_OneIter(password, salt, p * 128 * r);
-      const B = new Uint32Array(p * 32 * r);
-      for (let i = 0; i < B.length; i++) {
-        const j = i * 4;
-        B[i] = (b[j + 3] & 255) << 24 | (b[j + 2] & 255) << 16 | (b[j + 1] & 255) << 8 | (b[j + 0] & 255) << 0;
-      }
-      const XY = new Uint32Array(64 * r);
-      const V = new Uint32Array(32 * r * N);
-      const Yi = 32 * r;
-      const x = new Uint32Array(16);
-      const _X = new Uint32Array(16);
-      const totalOps = p * N * 2;
-      let currentOp = 0;
-      let lastPercent10 = null;
-      let stop = false;
-      let state = 0;
-      let i0 = 0, i1;
-      let Bi;
-      const limit = callback ? parseInt(1e3 / r) : 4294967295;
-      const nextTick = typeof setImmediate !== "undefined" ? setImmediate : setTimeout;
-      const incrementalSMix = function() {
-        if (stop) {
-          return callback(new Error("cancelled"), currentOp / totalOps);
-        }
-        let steps;
-        switch (state) {
-          case 0:
-            Bi = i0 * 32 * r;
-            arraycopy(B, Bi, XY, 0, Yi);
-            state = 1;
-            i1 = 0;
-          // Fall through
-          case 1:
-            steps = N - i1;
-            if (steps > limit) {
-              steps = limit;
-            }
-            for (let i = 0; i < steps; i++) {
-              arraycopy(XY, 0, V, (i1 + i) * Yi, Yi);
-              blockmix_salsa8(XY, Yi, r, x, _X);
-            }
-            i1 += steps;
-            currentOp += steps;
-            if (callback) {
-              const percent10 = parseInt(1e3 * currentOp / totalOps);
-              if (percent10 !== lastPercent10) {
-                stop = callback(null, currentOp / totalOps);
-                if (stop) {
-                  break;
-                }
-                lastPercent10 = percent10;
-              }
-            }
-            if (i1 < N) {
-              break;
-            }
-            i1 = 0;
-            state = 2;
-          // Fall through
-          case 2:
-            steps = N - i1;
-            if (steps > limit) {
-              steps = limit;
-            }
-            for (let i = 0; i < steps; i++) {
-              const offset = (2 * r - 1) * 16;
-              const j = XY[offset] & N - 1;
-              blockxor(V, j * Yi, XY, Yi);
-              blockmix_salsa8(XY, Yi, r, x, _X);
-            }
-            i1 += steps;
-            currentOp += steps;
-            if (callback) {
-              const percent10 = parseInt(1e3 * currentOp / totalOps);
-              if (percent10 !== lastPercent10) {
-                stop = callback(null, currentOp / totalOps);
-                if (stop) {
-                  break;
-                }
-                lastPercent10 = percent10;
-              }
-            }
-            if (i1 < N) {
-              break;
-            }
-            arraycopy(XY, 0, B, Bi, Yi);
-            i0++;
-            if (i0 < p) {
-              state = 0;
-              break;
-            }
-            b = [];
-            for (let i = 0; i < B.length; i++) {
-              b.push(B[i] >> 0 & 255);
-              b.push(B[i] >> 8 & 255);
-              b.push(B[i] >> 16 & 255);
-              b.push(B[i] >> 24 & 255);
-            }
-            const derivedKey = PBKDF2_HMAC_SHA256_OneIter(password, b, dkLen);
-            if (callback) {
-              callback(null, 1, derivedKey);
-            }
-            return derivedKey;
-        }
-        if (callback) {
-          nextTick(incrementalSMix);
-        }
-      };
-      if (!callback) {
-        while (true) {
-          const derivedKey = incrementalSMix();
-          if (derivedKey != void 0) {
-            return derivedKey;
-          }
-        }
-      }
-      incrementalSMix();
-    }
-    const lib2 = {
-      scrypt: function(password, salt, N, r, p, dkLen, progressCallback) {
-        return new Promise(function(resolve, reject) {
-          let lastProgress = 0;
-          if (progressCallback) {
-            progressCallback(0);
-          }
-          _scrypt(password, salt, N, r, p, dkLen, function(error, progress, key) {
-            if (error) {
-              reject(error);
-            } else if (key) {
-              if (progressCallback && lastProgress !== 1) {
-                progressCallback(1);
-              }
-              resolve(new Uint8Array(key));
-            } else if (progressCallback && progress !== lastProgress) {
-              lastProgress = progress;
-              return progressCallback(progress);
-            }
-          });
-        });
-      },
-      syncScrypt: function(password, salt, N, r, p, dkLen) {
-        return new Uint8Array(_scrypt(password, salt, N, r, p, dkLen));
-      }
-    };
-    {
-      module2.exports = lib2;
-    }
-  })();
-})(scrypt);
-var scryptExports = scrypt.exports;
-class EthereumKeyStore {
-  keyStoreData;
-  privateKey = "";
-  constructor(keyStoreData) {
-    if (!keyStoreData) {
-      throw new KeyStoreDataFormatError(
-        keyStoreData,
-        "Key store data should be JSON or string"
-      );
-    }
-    this.keyStoreData = typeof keyStoreData === "string" ? JSON.parse(keyStoreData) : keyStoreData;
-    if (!this.keyStoreData.version) {
-      throw new KeyStoreInvalidError(
-        this.keyStoreData,
-        "Invalid keystore file"
-      );
-    }
-  }
-  // getPublicKey(): string {
-  //   if (this.keyStoreData) {
-  //     switch (this.keyStoreData.version ?? this.keyStoreData.Version) {
-  //       case 1:
-  //         return this.keyStoreData.Address;
-  //       case 3:
-  //         return this.keyStoreData.id;
-  //       case 4:
-  //         return this.keyStoreData.pubkey;
-  //     }
-  //   }
-  //   return '';
-  // }
-  async getPrivateKey(password = "") {
-    if (this.privateKey) return this.privateKey;
-    switch (this.keyStoreData.version) {
-      case 3:
-        this.privateKey = await this.fromV3(this.keyStoreData, password);
-        break;
-      case 4:
-        this.privateKey = await this.fromCustomV4(this.keyStoreData, password);
-        break;
-      default:
-        throw new EthereumWalletError("Unsupported keystore version");
-    }
-    if (!this.privateKey) {
-      throw new KeyStorePasswordError("Invalid password");
-    }
-    return this.privateKey;
-  }
-  async fromV3(json, password) {
-    if (!json.crypto && json.Crypto) json.crypto = json.Crypto;
-    const kdfparams = json.crypto.kdfparams;
-    const salt = Buffer.from(kdfparams.salt, "hex");
-    const dklen = kdfparams.dklen;
-    let derivedKey;
-    if (json.crypto.kdf === "scrypt") {
-      derivedKey = scryptExports.syncScrypt(
-        Buffer.from(password),
-        salt,
-        kdfparams.n,
-        kdfparams.r,
-        kdfparams.p,
-        dklen
-      );
-    } else if (json.crypto.kdf === "pbkdf2") {
-      if (kdfparams.prf !== "hmac-sha256")
-        throw new EthereumWalletError("Unsupported PBKDF2 params");
-      derivedKey = crypto$1.pbkdf2Sync(
-        Buffer.from(password),
-        salt,
-        kdfparams.c,
-        dklen,
-        "sha256"
-      );
-    } else {
-      throw new EthereumWalletError("Unsupported kdf type");
-    }
-    const ciphertext = Buffer.from(json.crypto.ciphertext, "hex");
-    const macCheck = Buffer.concat([
-      Buffer.from(derivedKey.slice(16, 32)),
-      ciphertext
-    ]);
-    const mac = viem.keccak256(viem.toHex(macCheck)).replace(/^0x/, "");
-    if (mac !== json.crypto.mac.toLowerCase()) {
-      throw new EthereumWalletError("Invalid password");
-    }
-    const decipher = crypto$1.createDecipheriv(
-      json.crypto.cipher,
-      Buffer.from(derivedKey.slice(0, 16)),
-      Buffer.from(json.crypto.cipherparams.iv, "hex")
-    );
-    const seed = this.runCipherBuffer(decipher, ciphertext);
-    return seed.toString("hex");
-  }
-  async fromCustomV4(input, password) {
-    if (input.version !== 4) {
-      throw new EthereumWalletError("Not a V4 wallet");
-    }
-    let derivedKey;
-    const { kdf, cipher, checksum } = input.crypto;
-    const salt = Buffer.from(kdf.params.salt, "hex");
-    const dklen = kdf.params.dklen;
-    if (kdf.function === "scrypt") {
-      const { n, r, p } = kdf.params;
-      derivedKey = scryptExports.syncScrypt(Buffer.from(password), salt, n, r, p, dklen);
-    } else if (kdf.function === "pbkdf2") {
-      const { c, prf } = kdf.params;
-      if (prf !== "hmac-sha256") {
-        throw new EthereumWalletError("Unsupported parameters to PBKDF2");
-      }
-      derivedKey = crypto$1.pbkdf2Sync(
-        Buffer.from(password),
-        salt,
-        c,
-        dklen,
-        "sha256"
-      );
-    } else {
-      throw new EthereumWalletError("Unsupported key derivation scheme");
-    }
-    const ciphertext = Buffer.from(cipher.message, "hex");
-    const checksumBuffer = Buffer.concat([
-      Buffer.from(derivedKey.slice(16, 32)),
-      ciphertext
-    ]);
-    const hashFn = checksum.function === "sha256" ? viem.sha256 : viem.keccak256;
-    const calculatedMac = hashFn(viem.toHex(checksumBuffer));
-    if (calculatedMac.replace(/^0x/, "") !== checksum.message.toLowerCase()) {
-      throw new EthereumWalletError("Invalid password");
-    }
-    const decipher = crypto$1.createDecipheriv(
-      cipher.function,
-      Buffer.from(derivedKey.slice(0, 16)),
-      Buffer.from(cipher.params.iv, "hex")
-    );
-    const seed = this.runCipherBuffer(decipher, ciphertext);
-    return seed.toString("hex");
-  }
-  runCipherBuffer(cipher, data) {
-    return Buffer.concat([cipher.update(data), cipher.final()]);
-  }
-  // getViemAccount() {
-  //   if (!this.privateKey) throw new Error('Private key not loaded yet');
-  //   return privateKeyToAccount(`0x${this.privateKey}`);
-  // }
-}
-class Encryption {
-  operatorPublicKeys;
-  shares;
-  constructor(operatorPublicKeys, shares) {
-    this.operatorPublicKeys = [...operatorPublicKeys];
-    this.shares = shares;
-  }
-  encrypt() {
-    const encryptedShares = [];
-    for (const [idx, operatorPublicKey] of this.operatorPublicKeys.entries()) {
-      OperatorPublicKeyValidator$1(operatorPublicKey);
-      const forgeEncrypt = new ForgeEncrypt();
-      forgeEncrypt.setPublicKey(operatorPublicKey);
-      const encryptedPrivateKey = forgeEncrypt.encrypt(
-        this.shares[idx].privateKey
-      );
-      if (!encryptedPrivateKey) {
-        throw new OperatorPublicKeyError(
-          {
-            rsa: operatorPublicKey,
-            base64: encryptedPrivateKey
-          },
-          "Private key encryption failed."
-        );
-      }
-      const encryptedShare = {
-        operatorPublicKey,
-        privateKey: encryptedPrivateKey,
-        publicKey: this.shares[idx].publicKey
-      };
-      encryptedShares.push(encryptedShare);
-    }
-    return encryptedShares;
-  }
-}
 var __getOwnPropDesc$5 = Object.getOwnPropertyDescriptor;
 var __decorateClass$a = (decorators, target, key, kind) => {
   var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$5(target, key) : target;
@@ -18330,11 +18265,11 @@ let OperatorPublicKeyValidatorConstraint = class {
   }
 };
 OperatorPublicKeyValidatorConstraint = __decorateClass$a([
-  classValidator.ValidatorConstraint({ name: "operatorKey", async: false })
+  ValidatorConstraint({ name: "operatorKey", async: false })
 ], OperatorPublicKeyValidatorConstraint);
 function OperatorPublicKeyValidator(validationOptions) {
   return function(object, propertyName) {
-    classValidator.registerDecorator({
+    registerDecorator({
       target: object.constructor,
       propertyName,
       options: validationOptions,
@@ -18364,18 +18299,18 @@ class OperatorData {
    * Validate operator id and public key
    */
   validate() {
-    classValidator.validateSync(this);
+    validateSync(this);
   }
 }
 __decorateClass$9([
-  classValidator.IsNotEmpty({ message: "The operator id is null" }),
-  classValidator.IsDefined({ message: "The operator id is undefined" }),
-  classValidator.IsInt({ message: "The operator id must be an integer" })
+  IsNotEmpty({ message: "The operator id is null" }),
+  IsDefined({ message: "The operator id is undefined" }),
+  IsInt({ message: "The operator id must be an integer" })
 ], OperatorData.prototype, "id");
 __decorateClass$9([
-  classValidator.IsNotEmpty({ message: "The operator public key is null" }),
-  classValidator.IsDefined({ message: "The operator public key is undefined" }),
-  classValidator.IsString({ message: "The operator public key must be a string" }),
+  IsNotEmpty({ message: "The operator public key is null" }),
+  IsDefined({ message: "The operator public key is undefined" }),
+  IsString({ message: "The operator public key must be a string" }),
   OperatorPublicKeyValidator()
 ], OperatorData.prototype, "operatorKey");
 const operatorSortedList = (operators) => {
@@ -18401,61 +18336,6 @@ const operatorSortedList = (operators) => {
   });
   validatedOperators.sort((a, b) => a.id - b.id);
   return validatedOperators.map((operator) => new OperatorData(operator));
-};
-class BLSDeserializeError extends SSVKeysException {
-  publicKey;
-  constructor(publicKey, message) {
-    super(message);
-    this.publicKey = publicKey;
-  }
-}
-class SingleSharesSignatureInvalid extends SSVKeysException {
-  data;
-  constructor(data, message) {
-    super(message);
-    this.data = data;
-  }
-}
-const hexArrayToBytes = (hexArr) => {
-  const uint8Array = new Uint8Array(
-    hexArr.flatMap((hex) => Array.from(viem.toBytes(hex)))
-  );
-  return Buffer.from(uint8Array);
-};
-const buildSignature = async (dataToSign, privateKeyHex) => {
-  if (!bls.deserializeHexStrToSecretKey) {
-    await bls.init(bls.BLS12_381);
-  }
-  const privateKey = bls.deserializeHexStrToSecretKey(
-    privateKeyHex.replace("0x", "")
-  );
-  const messageHash = viem.keccak256(viem.toBytes(dataToSign));
-  const messageBytes = viem.fromHex(messageHash, "bytes");
-  const signature = privateKey.sign(messageBytes);
-  const signatureHex = signature.serializeToHexStr();
-  return `0x${signatureHex}`;
-};
-const validateSignature = async (signedData, signatureHex, publicKey) => {
-  const blsPublicKey = bls.deserializeHexStrToPublicKey(
-    publicKey.replace("0x", "")
-  );
-  const signature = bls.deserializeHexStrToSignature(
-    signatureHex.replace("0x", "")
-  );
-  const messageHashHex = viem.keccak256(viem.toBytes(signedData));
-  const messageHashBytes = viem.fromHex(messageHashHex, "bytes");
-  if (!blsPublicKey.verify(signature, messageHashBytes)) {
-    throw new SingleSharesSignatureInvalid(
-      signatureHex,
-      "Single shares signature is invalid"
-    );
-  }
-};
-const privateToPublicKey = async (privateKey) => {
-  if (!bls.deserializeHexStrToSecretKey) {
-    await bls.init(bls.BLS12_381);
-  }
-  return `0x${bls.deserializeHexStrToSecretKey(privateKey.replace("0x", "")).getPublicKey().serializeToHexStr()}`;
 };
 var __getOwnPropDesc$4 = Object.getOwnPropertyDescriptor;
 var __decorateClass$8 = (decorators, target, key, kind) => {
@@ -18491,11 +18371,11 @@ let OpeatorsListValidatorConstraint = class {
   }
 };
 OpeatorsListValidatorConstraint = __decorateClass$8([
-  classValidator.ValidatorConstraint({ name: "uniqueList", async: false })
+  ValidatorConstraint({ name: "uniqueList", async: false })
 ], OpeatorsListValidatorConstraint);
 function OpeatorsListValidator(validationOptions) {
   return function(object, propertyName) {
-    classValidator.registerDecorator({
+    registerDecorator({
       target: object.constructor,
       propertyName,
       options: validationOptions,
@@ -18535,7 +18415,7 @@ let PublicKeyValidatorConstraint = class {
   }
 };
 PublicKeyValidatorConstraint = __decorateClass$7([
-  classValidator.ValidatorConstraint({ name: "publicKey", async: true })
+  ValidatorConstraint({ name: "publicKey", async: true })
 ], PublicKeyValidatorConstraint);
 function PublicKeyValidator(validationOptions) {
   return function(object, propertyName) {
@@ -18544,7 +18424,7 @@ function PublicKeyValidator(validationOptions) {
         `@PublicKeyValidator must be used on a class property — received ${typeof object} for ${propertyName}`
       );
     }
-    classValidator.registerDecorator({
+    registerDecorator({
       target: object.constructor,
       propertyName,
       options: validationOptions,
@@ -18564,7 +18444,7 @@ var __decorateClass$6 = (decorators, target, key, kind) => {
 let OwnerAddressValidatorConstraint = class {
   validate(value) {
     try {
-      viem.getAddress(value);
+      getAddress(value);
     } catch {
       throw new OwnerAddressFormatError(
         value,
@@ -18578,11 +18458,11 @@ let OwnerAddressValidatorConstraint = class {
   }
 };
 OwnerAddressValidatorConstraint = __decorateClass$6([
-  classValidator.ValidatorConstraint({ name: "ownerAddress", async: false })
+  ValidatorConstraint({ name: "ownerAddress", async: false })
 ], OwnerAddressValidatorConstraint);
 function OwnerAddressValidator(validationOptions) {
   return function(object, propertyName) {
-    classValidator.registerDecorator({
+    registerDecorator({
       target: object.constructor,
       propertyName,
       options: validationOptions,
@@ -18614,11 +18494,11 @@ let OwnerNonceValidatorConstraint = class {
   }
 };
 OwnerNonceValidatorConstraint = __decorateClass$5([
-  classValidator.ValidatorConstraint({ name: "ownerNonce", async: false })
+  ValidatorConstraint({ name: "ownerNonce", async: false })
 ], OwnerNonceValidatorConstraint);
 function OwnerNonceValidator(validationOptions) {
   return function(object, propertyName) {
-    classValidator.registerDecorator({
+    registerDecorator({
       target: object.constructor,
       propertyName,
       options: validationOptions,
@@ -18665,7 +18545,7 @@ let MatchLengthValidatorConstraint = class {
   }
 };
 MatchLengthValidatorConstraint = __decorateClass$4([
-  classValidator.ValidatorConstraint({ name: "matchLength", async: false })
+  ValidatorConstraint({ name: "matchLength", async: false })
 ], MatchLengthValidatorConstraint);
 var __defProp$3 = Object.defineProperty;
 var __decorateClass$3 = (decorators, target, key, kind) => {
@@ -18694,12 +18574,18 @@ class KeySharesData {
     if (data.operators) {
       this.operators = operatorSortedList(data.operators);
     }
+    if (Object.prototype.hasOwnProperty.call(data, "chainId")) {
+      this.chainId = data.chainId;
+    }
+    if (Object.prototype.hasOwnProperty.call(data, "contractAddress")) {
+      this.contractAddress = data.contractAddress;
+    }
   }
   /**
    * Do all possible validations.
    */
   async validate() {
-    classValidator.validateSync(this);
+    validateSync(this);
   }
   /**
    * Get the list of operators IDs.
@@ -18721,24 +18607,24 @@ class KeySharesData {
   }
 }
 __decorateClass$3([
-  classValidator.IsOptional(),
-  classValidator.IsNumber(),
+  IsOptional(),
+  IsNumber(),
   OwnerNonceValidator()
 ], KeySharesData.prototype, "ownerNonce");
 __decorateClass$3([
-  classValidator.IsOptional(),
-  classValidator.IsString(),
+  IsOptional(),
+  IsString(),
   OwnerAddressValidator()
 ], KeySharesData.prototype, "ownerAddress");
 __decorateClass$3([
-  classValidator.IsOptional(),
-  classValidator.IsString(),
-  classValidator.Length(98, 98),
+  IsOptional(),
+  IsString(),
+  Length(98, 98),
   PublicKeyValidator()
 ], KeySharesData.prototype, "publicKey");
 __decorateClass$3([
-  classValidator.IsOptional(),
-  classValidator.ValidateNested({ each: true }),
+  IsOptional(),
+  ValidateNested({ each: true }),
   OpeatorsListValidator()
 ], KeySharesData.prototype, "operators");
 var __defProp$2 = Object.defineProperty;
@@ -18782,7 +18668,7 @@ class KeySharesPayload {
    * @returns {void | ValidationError[]} Validation errors if any, otherwise undefined.
    */
   validate() {
-    classValidator.validateSync(this);
+    validateSync(this);
   }
   /**
    * Builds the payload from the given data.
@@ -18800,16 +18686,811 @@ class KeySharesPayload {
   }
 }
 __decorateClass$2([
-  classValidator.IsString()
+  IsString()
 ], KeySharesPayload.prototype, "sharesData");
 __decorateClass$2([
-  classValidator.IsString(),
-  classValidator.Length(98, 98),
+  IsString(),
+  Length(98, 98),
   PublicKeyValidator()
 ], KeySharesPayload.prototype, "publicKey");
 __decorateClass$2([
-  classValidator.IsNumber({}, { each: true })
+  IsNumber({}, { each: true })
 ], KeySharesPayload.prototype, "operatorIds");
+const SHARE_POP_TAG = "SSV_SHARE_POP_V1";
+const SIGNATURE_LENGTH$1 = 96;
+const PUBLIC_KEY_LENGTH = 48;
+const ENCRYPTED_KEY_LENGTH = 256;
+const ADDRESS_LENGTH = 20;
+const PREIMAGE_LENGTH = SHARE_POP_TAG.length + 8 + ADDRESS_LENGTH + ADDRESS_LENGTH + 2 + PUBLIC_KEY_LENGTH + PUBLIC_KEY_LENGTH + 8 + 32;
+const NONCE_MODULUS = 65536n;
+const UINT64_MAX = (1n << 64n) - 1n;
+const SUPPORTED_OPERATOR_COUNTS = [4, 7, 10, 13];
+class SharePoPVerificationError extends SSVKeysException {
+  failedStep;
+  operatorId;
+  shareIndex;
+  expectedLength;
+  actualLength;
+  constructor(failedStep, detail, details = {}) {
+    const where = details.operatorId === void 0 ? "" : ` (operator ${details.operatorId}${details.shareIndex === void 0 ? "" : `, share ${details.shareIndex}`})`;
+    super(
+      `Share proof of possession check failed at the ${failedStep} step${where}: ${detail}`
+    );
+    this.failedStep = failedStep;
+    if (details.operatorId !== void 0) this.operatorId = details.operatorId;
+    if (details.shareIndex !== void 0) this.shareIndex = details.shareIndex;
+    if (details.expectedLength !== void 0) {
+      this.expectedLength = details.expectedLength;
+    }
+    if (details.actualLength !== void 0) {
+      this.actualLength = details.actualLength;
+    }
+  }
+}
+class SharesLayoutError extends SSVKeysException {
+  operatorCount;
+  actualLength;
+  legacyLength;
+  popLength;
+  constructor(operatorCount, actualLength) {
+    const legacyLength = 96 + 304 * operatorCount;
+    const popLength = 96 + 400 * operatorCount;
+    super(
+      `Invalid shares length for ${operatorCount} operators: got ${actualLength} bytes, want ${legacyLength} (legacy layout) or ${popLength} (PoP layout)`
+    );
+    this.operatorCount = operatorCount;
+    this.actualLength = actualLength;
+    this.legacyLength = legacyLength;
+    this.popLength = popLength;
+  }
+}
+const assertOperatorCount = (operatorCount) => {
+  if (!Number.isSafeInteger(operatorCount) || operatorCount <= 0) {
+    throw new SSVKeysException("Invalid operator count");
+  }
+};
+const legacySharesLength = (operatorCount) => {
+  assertOperatorCount(operatorCount);
+  return SIGNATURE_LENGTH$1 + (PUBLIC_KEY_LENGTH + ENCRYPTED_KEY_LENGTH) * operatorCount;
+};
+const popSharesLength = (operatorCount) => legacySharesLength(operatorCount) + SIGNATURE_LENGTH$1 * operatorCount;
+const decodeSharesHex = (value) => {
+  if (typeof value !== "string" || !/^0x(?:[0-9a-fA-F]{2})*$/.test(value)) {
+    throw new SSVKeysException("Invalid byte string format");
+  }
+  return hexToBytes(value);
+};
+const split = (buf, width, count) => Array.from(
+  { length: count },
+  (_, i) => buf.slice(i * width, (i + 1) * width)
+);
+const ownedBytes = (bytes) => new Uint8Array(bytes);
+const parseSharesData = (input, operatorCount) => {
+  assertOperatorCount(operatorCount);
+  const bytes = ownedBytes(input);
+  let layout;
+  if (bytes.length === legacySharesLength(operatorCount)) {
+    layout = "legacy";
+  } else if (bytes.length === popSharesLength(operatorCount)) {
+    layout = "pop";
+  } else {
+    throw new SharesLayoutError(operatorCount, bytes.length);
+  }
+  const pubKeysOffset = SIGNATURE_LENGTH$1;
+  const encOffset = pubKeysOffset + PUBLIC_KEY_LENGTH * operatorCount;
+  const proofsOffset = encOffset + ENCRYPTED_KEY_LENGTH * operatorCount;
+  return {
+    layout,
+    signature: bytes.slice(0, SIGNATURE_LENGTH$1),
+    sharePublicKeys: split(
+      bytes.subarray(pubKeysOffset, encOffset),
+      PUBLIC_KEY_LENGTH,
+      operatorCount
+    ),
+    encryptedKeys: split(
+      bytes.subarray(encOffset, proofsOffset),
+      ENCRYPTED_KEY_LENGTH,
+      operatorCount
+    ),
+    proofs: layout === "pop" ? split(bytes.subarray(proofsOffset), SIGNATURE_LENGTH$1, operatorCount) : []
+  };
+};
+const encodeSharesData = (parts) => {
+  const n = parts.sharePublicKeys.length;
+  const proofs = parts.proofs ?? [];
+  const widthsOk = parts.signature.length === SIGNATURE_LENGTH$1 && parts.sharePublicKeys.every((k) => k.length === PUBLIC_KEY_LENGTH) && parts.encryptedKeys.length === n && parts.encryptedKeys.every((k) => k.length === ENCRYPTED_KEY_LENGTH) && (proofs.length === 0 || proofs.length === n) && proofs.every((p) => p.length === SIGNATURE_LENGTH$1);
+  if (n === 0 || !widthsOk) {
+    throw new SSVKeysException("Invalid shares parts for the wire layout");
+  }
+  const all = [
+    parts.signature,
+    ...parts.sharePublicKeys,
+    ...parts.encryptedKeys,
+    ...proofs
+  ];
+  const out = new Uint8Array(all.reduce((total, p) => total + p.length, 0));
+  let offset = 0;
+  for (const part of all) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+};
+const entry = (network) => Object.freeze(network);
+const SHARE_NETWORKS = Object.freeze([
+  entry({
+    name: "mainnet",
+    chainId: 1,
+    contractAddress: "0xDD9BC35aE942eF0cFa76930954a156B3fF30a4E1"
+  }),
+  entry({
+    name: "hoodi",
+    chainId: 560048,
+    contractAddress: "0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2"
+  }),
+  entry({
+    name: "hoodi-stage",
+    chainId: 560048,
+    contractAddress: "0xA1563c18f5d95E82c5BA0512416722EA8243Ae27"
+  })
+]);
+const SHARE_CREATION_NETWORKS = Object.freeze(["hoodi", "hoodi-stage"]);
+class ShareNetworkError extends SSVKeysException {
+}
+const SUPPORTED = SHARE_CREATION_NETWORKS.map((name) => {
+  const n = SHARE_NETWORKS.find((network) => network.name === name);
+  return `${n.name} (chain ${n.chainId}, contract ${n.contractAddress})`;
+}).join(", ");
+const allowedForCreation = (network) => {
+  if (!SHARE_CREATION_NETWORKS.includes(network.name)) {
+    throw new ShareNetworkError(
+      `The ${network.name} network is not supported for share creation or registration in this pre-release (2.0.0-hoodi); use @ssv-labs/ssv-sdk 1.1.1 for ${network.name}`
+    );
+  }
+  return network;
+};
+const describeName = (value) => typeof value === "string" && value.length <= 32 ? JSON.stringify(value) : `of type ${value === null ? "null" : Array.isArray(value) ? "array" : typeof value}`;
+const resolveShareNetworkByName = (name) => {
+  const found = typeof name === "string" ? SHARE_NETWORKS.find((network) => network.name === name) : void 0;
+  if (!found) {
+    throw new ShareNetworkError(
+      `Unsupported network ${describeName(name)}: share creation takes one of the network names ${SHARE_CREATION_NETWORKS.join(", ")}`
+    );
+  }
+  return allowedForCreation(found);
+};
+const resolveShareNetworkByInstance = (chainId, contractAddress) => {
+  if (typeof chainId !== "number" || !Number.isSafeInteger(chainId) || typeof contractAddress !== "string" || !isAddress(contractAddress, { strict: false })) {
+    throw new ShareNetworkError(
+      `Unsupported network: the instance chain ID and SSV contract do not select a share network; supported: ${SUPPORTED}`
+    );
+  }
+  const wanted = contractAddress.toLowerCase();
+  const found = SHARE_NETWORKS.find(
+    (network) => network.chainId === chainId && network.contractAddress.toLowerCase() === wanted
+  );
+  if (!found) {
+    throw new ShareNetworkError(
+      `Unsupported network: chain ${chainId} with SSV contract ${getAddress(contractAddress)} is not a share network; supported: ${SUPPORTED}`
+    );
+  }
+  return allowedForCreation(found);
+};
+const contextError$1 = (detail) => new SharePoPVerificationError("context", detail);
+const toUint64 = (value, what, min = 0n) => {
+  let result;
+  if (typeof value === "bigint") {
+    result = value;
+  } else if (typeof value === "number") {
+    if (!Number.isSafeInteger(value)) {
+      throw contextError$1(
+        `${what} must be a safe integer or a bigint, got ${value}`
+      );
+    }
+    result = BigInt(value);
+  } else {
+    throw contextError$1(`${what} must be a number or a bigint`);
+  }
+  if (result < min || result > UINT64_MAX) {
+    throw contextError$1(`${what} ${result} is outside ${min}..${UINT64_MAX}`);
+  }
+  return result;
+};
+const toOperatorId = (value) => toUint64(value, "operator ID", 1n);
+const wrapOwnerNonce = (ownerNonce) => Number(toUint64(ownerNonce, "owner nonce") % NONCE_MODULUS);
+const toAddress = (value, what) => {
+  if (typeof value !== "string" || !isAddress(value, { strict: false })) {
+    throw contextError$1(`${what} is not a valid address`);
+  }
+  const checksummed = getAddress(value);
+  return { checksummed, bytes: hexToBytes(checksummed) };
+};
+const toValidatorPublicKey = (value) => {
+  if (value instanceof Uint8Array) return new Uint8Array(value);
+  if (typeof value === "string" && /^0x(?:[0-9a-fA-F]{2})*$/.test(value)) {
+    return hexToBytes(value);
+  }
+  throw contextError$1("validator public key is not 0x-prefixed hex bytes");
+};
+const normalizeRegistration = (input) => {
+  if (input === null || typeof input !== "object") {
+    throw contextError$1("registration context is missing");
+  }
+  const chainId = toUint64(input.chainId, "chain ID", 1n);
+  const contract = toAddress(input.contractAddress, "contract address");
+  const owner = toAddress(input.ownerAddress, "owner address");
+  const ownerNonce = toUint64(input.ownerNonce, "owner nonce");
+  return {
+    chainId,
+    contract: contract.bytes,
+    contractAddress: contract.checksummed,
+    owner: owner.bytes,
+    ownerAddress: owner.checksummed,
+    ownerNonce,
+    nonce: Number(ownerNonce % NONCE_MODULUS),
+    validatorPublicKey: toValidatorPublicKey(input.validatorPublicKey)
+  };
+};
+const normalizeOperatorIds = (operatorIds) => {
+  if (!Array.isArray(operatorIds)) {
+    throw contextError$1("operator IDs are missing");
+  }
+  const ids = operatorIds.map((id) => toOperatorId(id));
+  if (!SUPPORTED_OPERATOR_COUNTS.includes(ids.length)) {
+    throw contextError$1(
+      `operator count ${ids.length} is not one of ${SUPPORTED_OPERATOR_COUNTS.join(", ")}`
+    );
+  }
+  if (new Set(ids).size !== ids.length) {
+    throw contextError$1("operator IDs contain a duplicate");
+  }
+  return ids;
+};
+class ShareMetadataError extends SSVKeysException {
+}
+const fail = (detail) => new ShareMetadataError(`Invalid share registration metadata: ${detail}`);
+const isRecord$2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+const isPresent = (value, key) => {
+  if (hasOwn(value, key)) return true;
+  if (key in value) throw fail(`${key} is inherited, not an own field`);
+  return false;
+};
+const address = (value, field) => {
+  if (typeof value !== "string" || !isAddress(value)) {
+    throw fail(`${field} is not a valid address`);
+  }
+  return getAddress(value);
+};
+const safeInteger = (value, field, min) => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < min) {
+    throw fail(`${field} must be a safe integer of at least ${min}`);
+  }
+  return value;
+};
+const normalizeShareMetadata = (value) => {
+  if (!isRecord$2(value)) throw fail("not an object");
+  return {
+    ownerAddress: address(value.ownerAddress, "ownerAddress"),
+    ownerNonce: safeInteger(value.ownerNonce, "ownerNonce", 0),
+    chainId: safeInteger(value.chainId, "chainId", 1),
+    contractAddress: address(value.contractAddress, "contractAddress")
+  };
+};
+const readPayloadMetadata = (payload) => {
+  if (!isRecord$2(payload)) throw fail("payload is not an object");
+  if (!isPresent(payload, "registration")) return void 0;
+  return normalizeShareMetadata(payload.registration);
+};
+const readItemMetadata = (item) => {
+  const data = isRecord$2(item) ? item.data : void 0;
+  if (!isRecord$2(data)) throw fail("item data is not an object");
+  const chainId = isPresent(data, "chainId");
+  const contractAddress = isPresent(data, "contractAddress");
+  if (!chainId && !contractAddress) return void 0;
+  return normalizeShareMetadata({
+    ownerAddress: data.ownerAddress,
+    ownerNonce: data.ownerNonce,
+    chainId: data.chainId,
+    contractAddress: data.contractAddress
+  });
+};
+const validatorPublicKeyOf = (value) => {
+  if (typeof value !== "string" || !new RegExp(`^0x[0-9a-fA-F]{${PUBLIC_KEY_LENGTH * 2}}$`).test(value)) {
+    throw fail("publicKey is not a 48-byte 0x hex string");
+  }
+  return value.toLowerCase();
+};
+const snapshotOf = (metadata, payload) => {
+  if (!isRecord$2(payload)) throw fail("payload is not an object");
+  if (!Array.isArray(payload.operatorIds)) {
+    throw fail("operatorIds is not an array");
+  }
+  const operatorIds = payload.operatorIds.map(
+    (id) => toOperatorId(id)
+  );
+  let sharesData;
+  try {
+    sharesData = decodeSharesHex(payload.sharesData);
+  } catch {
+    throw fail("sharesData is not 0x-prefixed hex bytes");
+  }
+  return {
+    metadata: { ...metadata },
+    sharesData,
+    context: {
+      chainId: BigInt(metadata.chainId),
+      contractAddress: metadata.contractAddress,
+      ownerAddress: metadata.ownerAddress,
+      ownerNonce: BigInt(metadata.ownerNonce),
+      validatorPublicKey: validatorPublicKeyOf(payload.publicKey),
+      operatorIds
+    }
+  };
+};
+const snapshotPayload = (payload) => {
+  const metadata = readPayloadMetadata(payload);
+  return metadata && snapshotOf(metadata, payload);
+};
+const snapshotItem = (item) => {
+  const metadata = readItemMetadata(item);
+  if (!metadata) return void 0;
+  const { data, payload } = item;
+  const snapshot = snapshotOf(metadata, payload);
+  if (data.publicKey !== void 0 && data.publicKey !== null && String(data.publicKey).toLowerCase() !== snapshot.context.validatorPublicKey) {
+    throw fail("data.publicKey differs from payload.publicKey");
+  }
+  if (Array.isArray(data.operators)) {
+    const ids = data.operators.map(
+      (o) => toOperatorId(o.id)
+    );
+    if (ids.length !== snapshot.context.operatorIds.length || ids.some((id, i) => id !== snapshot.context.operatorIds[i])) {
+      throw fail("data.operators differ from payload.operatorIds");
+    }
+  }
+  return snapshot;
+};
+const POP_FILE_VERSION = "v2.0.0";
+class KeySharesFileError extends SSVKeysException {
+}
+const LEGACY_WRITE_REFUSAL = "the SDK writes only v2.0.0 keyshares files in the PoP layout and no legacy keyshares; use @ssv-labs/ssv-sdk 1.1.1 for legacy keyshares";
+const isRecord$1 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const payloadLayout = (payload) => {
+  if (!isRecord$1(payload)) return "unknown";
+  const { sharesData, operatorIds } = payload;
+  if (!Array.isArray(operatorIds) || operatorIds.length === 0 || typeof sharesData !== "string" || !/^0x(?:[0-9a-fA-F]{2})*$/.test(sharesData)) {
+    return "unknown";
+  }
+  const length = (sharesData.length - 2) / 2;
+  if (length === popSharesLength(operatorIds.length)) return "pop";
+  if (length === legacySharesLength(operatorIds.length)) return "legacy";
+  return "unknown";
+};
+const itemLayout = (item) => payloadLayout(isRecord$1(item) ? item.payload : void 0);
+const safeId = (id) => {
+  if (id > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new ShareMetadataError(
+      `Invalid share registration metadata: operator ID ${id} is not a safe integer`
+    );
+  }
+  return Number(id);
+};
+const fileOperators = (operators, operatorIds) => {
+  if (operators === null || operators === void 0) return null;
+  if (!Array.isArray(operators)) {
+    throw new ShareMetadataError(
+      "Invalid share registration metadata: data.operators is not an array"
+    );
+  }
+  const copied = operators.map((operator) => {
+    if (!isRecord$1(operator)) {
+      throw new ShareMetadataError(
+        "Invalid share registration metadata: an operator is not an object"
+      );
+    }
+    return {
+      id: Number(operator.id),
+      operatorKey: String(operator.operatorKey)
+    };
+  });
+  if (copied.length !== operatorIds.length || copied.some(
+    (o, i) => !Number.isSafeInteger(o.id) || BigInt(o.id) !== operatorIds[i]
+  )) {
+    throw new ShareMetadataError(
+      "Invalid share registration metadata: data.operators differ from payload.operatorIds"
+    );
+  }
+  return copied;
+};
+const fileItemOf = (snapshot, operators) => {
+  const { metadata, context } = snapshot;
+  const publicKey = context.validatorPublicKey;
+  return {
+    data: {
+      ownerNonce: metadata.ownerNonce,
+      ownerAddress: metadata.ownerAddress,
+      publicKey,
+      operators: operators && operators.map((o) => ({ ...o })),
+      chainId: metadata.chainId,
+      contractAddress: metadata.contractAddress
+    },
+    payload: {
+      sharesData: bytesToHex(snapshot.sharesData),
+      publicKey,
+      operatorIds: context.operatorIds.map(safeId)
+    }
+  };
+};
+const missingEnvelope = () => new ShareMetadataError(
+  "Invalid share registration metadata: a PoP-layout item must record ownerAddress, ownerNonce, chainId and contractAddress; none are taken from defaults"
+);
+const preparePoPItem = (item) => {
+  const layout = itemLayout(item);
+  if (layout !== "pop") {
+    throw new KeySharesFileError(
+      layout === "legacy" ? `Keyshares item is in the legacy layout: ${LEGACY_WRITE_REFUSAL}` : "Keyshares item shares data fit neither layout for its operator count"
+    );
+  }
+  const snapshot = snapshotItem(item);
+  if (!snapshot) throw missingEnvelope();
+  const data = item.data;
+  return {
+    snapshot,
+    fileItem: fileItemOf(
+      snapshot,
+      fileOperators(data.operators, snapshot.context.operatorIds)
+    )
+  };
+};
+const verified = /* @__PURE__ */ new WeakMap();
+const recordVerifiedItem = (item, fileItem) => {
+  verified.set(item, JSON.stringify(fileItem));
+};
+const recordCreatedItem = (item) => {
+  recordVerifiedItem(item, preparePoPItem(item).fileItem);
+};
+const hasVerificationRecord = (item) => verified.has(item);
+const verifiedFileItem = (item) => {
+  const recorded = verified.get(item);
+  if (recorded === void 0) {
+    throw new KeySharesFileError(
+      "This PoP keyshares item has no successful verification to serialize from: create it with createShares, read it with KeySharesItem.fromJson or KeyShares.fromJson, or write it with writeKeysharesFile"
+    );
+  }
+  let current;
+  try {
+    current = JSON.stringify(preparePoPItem(item).fileItem);
+  } catch {
+    current = "";
+  }
+  if (current !== recorded) {
+    throw new KeySharesFileError(
+      "This PoP keyshares item changed after its verification; read it again to verify the new contents"
+    );
+  }
+  return JSON.parse(recorded);
+};
+const copyOwned = (value, seen) => {
+  if (typeof value !== "object" || value === null) return value;
+  if (seen.has(value)) return seen.get(value);
+  let out;
+  if (typeof Buffer !== "undefined" && Buffer.isBuffer(value)) {
+    out = Buffer.from(value);
+  } else if (value instanceof DataView) {
+    out = new DataView(
+      value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)
+    );
+  } else if (ArrayBuffer.isView(value)) {
+    out = value.slice();
+  } else if (value instanceof ArrayBuffer) {
+    out = value.slice(0);
+  } else if (value instanceof Date) {
+    out = new Date(value.getTime());
+  } else if (value instanceof RegExp) {
+    out = new RegExp(value.source, value.flags);
+  } else if (value instanceof Promise || value instanceof WeakMap || value instanceof WeakSet) {
+    out = value;
+  } else if (value instanceof Map) {
+    const map = /* @__PURE__ */ new Map();
+    seen.set(value, map);
+    for (const [key, entry2] of value) {
+      map.set(copyOwned(key, seen), copyOwned(entry2, seen));
+    }
+    return map;
+  } else if (value instanceof Set) {
+    const set = /* @__PURE__ */ new Set();
+    seen.set(value, set);
+    for (const entry2 of value) set.add(copyOwned(entry2, seen));
+    return set;
+  } else if (Array.isArray(value)) {
+    const array = new Array(value.length);
+    seen.set(value, array);
+    for (let i = 0; i < value.length; i += 1) {
+      array[i] = copyOwned(value[i], seen);
+    }
+    return array;
+  } else {
+    const object = Object.create(Object.getPrototypeOf(value));
+    seen.set(value, object);
+    for (const key of Object.getOwnPropertyNames(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      const field = "value" in descriptor ? descriptor.value : value[key];
+      Object.defineProperty(object, key, {
+        value: copyOwned(field, seen),
+        enumerable: descriptor.enumerable,
+        writable: "value" in descriptor ? descriptor.writable : true,
+        configurable: true
+      });
+    }
+    const record = verified.get(value);
+    if (record !== void 0) verified.set(object, record);
+    return object;
+  }
+  seen.set(value, out);
+  return out;
+};
+const ownedInput = (value) => copyOwned(value, /* @__PURE__ */ new Map());
+const writerContextProblem = (metadata, index, ownerAddress, nonce) => {
+  if (ownerAddress !== void 0 && (typeof ownerAddress !== "string" || ownerAddress.toLowerCase() !== metadata.ownerAddress.toLowerCase())) {
+    return `the supplied ownerAddress differs from the owner recorded for keyshares item ${index}`;
+  }
+  if (nonce !== void 0 && (typeof nonce !== "number" || nonce + index !== metadata.ownerNonce)) {
+    return `the supplied nonce (${String(nonce)} + ${index}) differs from the owner nonce ${metadata.ownerNonce} recorded for keyshares item ${index}`;
+  }
+  return void 0;
+};
+const TAG_BYTES = new TextEncoder().encode(SHARE_POP_TAG);
+const buildSharePoPPreimage = (registration, sharePublicKey, operatorId, encryptedKey) => {
+  const { chainId, contract, owner, nonce, validatorPublicKey } = registration;
+  if (typeof chainId !== "bigint" || chainId < 0n || chainId > UINT64_MAX || typeof operatorId !== "bigint" || operatorId < 0n || operatorId > UINT64_MAX || !Number.isInteger(nonce) || nonce < 0 || nonce > 65535 || contract.length !== ADDRESS_LENGTH || owner.length !== ADDRESS_LENGTH || validatorPublicKey.length !== PUBLIC_KEY_LENGTH || sharePublicKey.length !== PUBLIC_KEY_LENGTH || encryptedKey.length !== ENCRYPTED_KEY_LENGTH) {
+    throw new SSVKeysException(
+      "Invalid share proof of possession message fields"
+    );
+  }
+  const out = new Uint8Array(PREIMAGE_LENGTH);
+  const view = new DataView(out.buffer);
+  let offset = 0;
+  const put = (bytes) => {
+    out.set(bytes, offset);
+    offset += bytes.length;
+  };
+  put(TAG_BYTES);
+  view.setBigUint64(offset, chainId, false);
+  offset += 8;
+  put(contract);
+  put(owner);
+  view.setUint16(offset, nonce, false);
+  offset += 2;
+  put(validatorPublicKey);
+  put(sharePublicKey);
+  view.setBigUint64(offset, operatorId, false);
+  offset += 8;
+  put(keccak256(encryptedKey, "bytes"));
+  return out;
+};
+const sharePoPMessage = (registration, sharePublicKey, operatorId, encryptedKey) => keccak256(
+  buildSharePoPPreimage(
+    registration,
+    sharePublicKey,
+    operatorId,
+    encryptedKey
+  ),
+  "bytes"
+);
+const registrationSignatureData = (ownerAddress, ownerNonce) => `${getAddress(ownerAddress)}:${wrapOwnerNonce(ownerNonce)}`;
+const SHARE_POP_STEPS = [
+  "length",
+  "encoding",
+  "signature",
+  "reconstruction",
+  "proof"
+];
+const assertReady = () => {
+  if (typeof bls.deserializeHexStrToPublicKey !== "function") {
+    throw new SSVKeysException("BLS library is not initialized");
+  }
+};
+const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const pointProblem = (bytes, width, make) => {
+  if (bytes.length !== width) return `length ${bytes.length}, want ${width}`;
+  const point = make();
+  try {
+    point.deserialize(bytes.slice());
+  } catch {
+    return "not a valid compressed point";
+  }
+  if (point.isZero()) return "identity point";
+  if (!point.isValidOrder()) return "not in the prime-order subgroup";
+  if (!sameBytes(point.serialize(), bytes)) return "non-canonical encoding";
+  return void 0;
+};
+const g1Problem = (bytes) => pointProblem(bytes, PUBLIC_KEY_LENGTH, () => new bls.PublicKey());
+const g2Problem = (bytes) => pointProblem(bytes, SIGNATURE_LENGTH$1, () => new bls.Signature());
+const checkEncodings = (validatorPublicKey, parsed, operatorIds) => {
+  assertReady();
+  const fail2 = (detail, i) => new SharePoPVerificationError(
+    "encoding",
+    detail,
+    i === void 0 ? {} : { operatorId: operatorIds[i], shareIndex: i }
+  );
+  let problem = g1Problem(validatorPublicKey);
+  if (problem) throw fail2(`validator public key: ${problem}`);
+  parsed.sharePublicKeys.forEach((key, i) => {
+    problem = g1Problem(key);
+    if (problem) throw fail2(`share public key: ${problem}`, i);
+  });
+  problem = g2Problem(parsed.signature);
+  if (problem) throw fail2(`registration signature: ${problem}`);
+  parsed.proofs.forEach((proof, i) => {
+    problem = g2Problem(proof);
+    if (problem) throw fail2(`proof: ${problem}`, i);
+  });
+};
+const verifyRegistrationSignature = async (registration, signature) => {
+  try {
+    await validateSignature(
+      registrationSignatureData(
+        registration.ownerAddress,
+        registration.ownerNonce
+      ),
+      bytesToHex(signature),
+      bytesToHex(registration.validatorPublicKey)
+    );
+  } catch {
+    throw new SharePoPVerificationError(
+      "signature",
+      `registration signature does not verify for owner ${registration.ownerAddress} and nonce ${registration.nonce} (logical ${registration.ownerNonce})`
+    );
+  }
+};
+const validateSharePublicKeys = (validatorPublicKey, operatorIds, sharePublicKeys) => {
+  assertReady();
+  const fail2 = (detail, i) => new SharePoPVerificationError(
+    "reconstruction",
+    detail,
+    i === void 0 ? {} : { operatorId: operatorIds[i], shareIndex: i }
+  );
+  const n = operatorIds.length;
+  if (n !== sharePublicKeys.length) {
+    throw fail2(
+      `${n} operators but ${sharePublicKeys.length} share public keys`
+    );
+  }
+  if (n < 4 || (n - 1) % 3 !== 0 || (n - 1) / 3 > 4) {
+    throw fail2(`invalid committee size ${n}`);
+  }
+  const quorum = 2 * ((n - 1) / 3) + 1;
+  const baseSize = quorum - 1;
+  const expected = new bls.PublicKey();
+  const ids = operatorIds.map((id) => {
+    const blsId = new bls.Id();
+    blsId.setStr(id.toString(10));
+    return blsId;
+  });
+  const keys = sharePublicKeys.map(() => new bls.PublicKey());
+  try {
+    expected.deserialize(validatorPublicKey.slice());
+    sharePublicKeys.forEach((key, i) => keys[i].deserialize(key.slice()));
+  } catch {
+    throw fail2("a public key does not deserialize");
+  }
+  const recover = (subset) => {
+    const recovered = new bls.PublicKey();
+    try {
+      recovered.recover(
+        subset.map((i) => keys[i]),
+        subset.map((i) => ids[i])
+      );
+    } catch {
+      return void 0;
+    }
+    return recovered;
+  };
+  const base = Array.from({ length: baseSize }, (_, i) => i);
+  const baseRecovered = recover(base);
+  if (!baseRecovered) throw fail2("public key recovery failed");
+  if (baseRecovered.isEqual(expected)) {
+    throw fail2(
+      `polynomial degree below ${baseSize}: the first ${baseSize} shares alone reconstruct the validator public key`
+    );
+  }
+  for (let j = baseSize; j < n; j += 1) {
+    const recovered = recover([...base, j]);
+    if (!recovered || !recovered.isEqual(expected)) {
+      throw fail2("validator public key not reconstructed with this share", j);
+    }
+  }
+};
+const verifyProofs = (registration, operatorIds, parsed) => {
+  assertReady();
+  if (parsed.layout !== "pop") {
+    throw new SharePoPVerificationError("proof", "not the PoP layout");
+  }
+  const n = parsed.sharePublicKeys.length;
+  if (operatorIds.length !== n || parsed.proofs.length !== n || parsed.encryptedKeys.length !== n) {
+    throw new SharePoPVerificationError(
+      "proof",
+      `${operatorIds.length} operators, ${n} keys, ${parsed.encryptedKeys.length} ciphertexts, ${parsed.proofs.length} proofs`
+    );
+  }
+  for (let i = 0; i < n; i += 1) {
+    const details = { operatorId: operatorIds[i], shareIndex: i };
+    const key = new bls.PublicKey();
+    const proof = new bls.Signature();
+    try {
+      key.deserialize(parsed.sharePublicKeys[i].slice());
+      proof.deserialize(parsed.proofs[i].slice());
+    } catch {
+      throw new SharePoPVerificationError(
+        "proof",
+        "proof or share key does not deserialize",
+        details
+      );
+    }
+    const message = sharePoPMessage(
+      registration,
+      parsed.sharePublicKeys[i],
+      operatorIds[i],
+      parsed.encryptedKeys[i]
+    );
+    if (!key.verify(proof, message)) {
+      throw new SharePoPVerificationError(
+        "proof",
+        "proof does not verify",
+        details
+      );
+    }
+  }
+};
+async function verifySharePoP(sharesData, context) {
+  const registration = normalizeRegistration(context);
+  const operatorIds = normalizeOperatorIds(context.operatorIds);
+  let bytes;
+  if (sharesData instanceof Uint8Array) {
+    bytes = ownedBytes(sharesData);
+  } else {
+    try {
+      bytes = decodeSharesHex(sharesData);
+    } catch {
+      throw new SharePoPVerificationError(
+        "length",
+        "sharesData is not 0x-prefixed hex bytes"
+      );
+    }
+  }
+  await ensureBls();
+  const n = operatorIds.length;
+  const expectedLength = 96 + 400 * n;
+  let parsed;
+  try {
+    parsed = parseSharesData(bytes, n);
+  } catch {
+    parsed = void 0;
+  }
+  if (!parsed || parsed.layout !== "pop") {
+    const legacy = parsed?.layout === "legacy" ? " (legacy layout)" : "";
+    throw new SharePoPVerificationError(
+      "length",
+      `expected ${expectedLength} bytes (PoP layout) for ${n} operators, got ${bytes.length}${legacy}`,
+      { expectedLength, actualLength: bytes.length }
+    );
+  }
+  checkEncodings(registration.validatorPublicKey, parsed, operatorIds);
+  await verifyRegistrationSignature(registration, parsed.signature);
+  validateSharePublicKeys(
+    registration.validatorPublicKey,
+    operatorIds,
+    parsed.sharePublicKeys
+  );
+  verifyProofs(registration, operatorIds, parsed);
+  return {
+    layout: "pop",
+    steps: SHARE_POP_STEPS,
+    operatorIds,
+    registration,
+    parsed
+  };
+}
 var __defProp$1 = Object.defineProperty;
 var __decorateClass$1 = (decorators, target, key, kind) => {
   var result = void 0;
@@ -18819,9 +19500,92 @@ var __decorateClass$1 = (decorators, target, key, kind) => {
   if (result) __defProp$1(target, key, result);
   return result;
 };
+const POP_OPERATOR_COUNT_BY_LENGTH = new Map(
+  SUPPORTED_OPERATOR_COUNTS.map((n) => [popSharesLength(n), n])
+);
+const LEGACY_LENGTHS = new Set(
+  SUPPORTED_OPERATOR_COUNTS.map((n) => legacySharesLength(n))
+);
+const sharesByteLength = (shares) => {
+  if (typeof shares !== "string") return void 0;
+  const body = shares.startsWith("0x") ? shares.slice(2) : shares;
+  if (body.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(body)) return void 0;
+  return body.length / 2;
+};
+const popOperatorCount = (shares) => {
+  const length = sharesByteLength(shares);
+  return length === void 0 ? void 0 : POP_OPERATOR_COUNT_BY_LENGTH.get(length);
+};
+const contextError = (detail) => new SharePoPVerificationError("context", detail);
+const resolvePoPSelection = (pop) => {
+  if (pop === void 0 || pop === null) {
+    throw contextError(
+      "PoP layout shares need the pop context to be verified: operatorIds in payload order and the network name"
+    );
+  }
+  if (typeof pop !== "object" || Array.isArray(pop)) {
+    throw contextError(
+      "the pop context must be an object with operatorIds and network"
+    );
+  }
+  const extra = Object.keys(pop).filter(
+    (key) => key !== "operatorIds" && key !== "network"
+  );
+  if (extra.length) {
+    throw contextError(
+      `the pop context takes only operatorIds and a network name, not ${extra.join(", ")}: a chain ID or contract address cannot be supplied`
+    );
+  }
+  const { operatorIds, network } = pop;
+  if (operatorIds === void 0) {
+    throw contextError("the pop context is missing operatorIds");
+  }
+  if (network === void 0) {
+    throw contextError("the pop context is missing network");
+  }
+  if (!Array.isArray(operatorIds)) {
+    throw contextError("the pop context operatorIds must be an array");
+  }
+  let resolved;
+  try {
+    resolved = resolveShareNetworkByName(network);
+  } catch (e) {
+    throw contextError(
+      `the pop context network is not accepted: ${e.message}`
+    );
+  }
+  return {
+    operatorIds: [...operatorIds],
+    domain: {
+      chainId: resolved.chainId,
+      contractAddress: resolved.contractAddress
+    }
+  };
+};
+const verifyPoPShares = (shares, signatureData, context) => {
+  assertOwnerNonce(signatureData.ownerNonce);
+  return verifySharePoP(
+    typeof shares === "string" && !shares.startsWith("0x") ? `0x${shares}` : shares,
+    {
+      chainId: context.domain.chainId,
+      contractAddress: context.domain.contractAddress,
+      ownerAddress: signatureData.ownerAddress,
+      ownerNonce: signatureData.ownerNonce,
+      validatorPublicKey: signatureData.publicKey,
+      operatorIds: context.operatorIds
+    }
+  );
+};
 const SIGNATURE_LENGTH = 192;
-const PUBLIC_KEY_LENGTH = 96;
-const _KeySharesItem = class _KeySharesItem2 {
+const assertOwnerNonce = (ownerNonce) => {
+  if (!Number.isSafeInteger(ownerNonce) || ownerNonce < 0) {
+    throw new OwnerNonceFormatError(
+      ownerNonce,
+      "Owner nonce is not positive integer"
+    );
+  }
+};
+class KeySharesItem {
   data;
   payload;
   error = void 0;
@@ -18830,85 +19594,61 @@ const _KeySharesItem = class _KeySharesItem2 {
     this.payload = new KeySharesPayload();
   }
   /**
-   * Build payload from operators list, encrypted shares and validator public key
+   * Validate shares signed for the owner and nonce. PoP layout shares (the
+   * length of a supported committee size) get the full ordered check and
+   * need `pop`; the legacy layout keeps its σ check and ignores `pop`.
+   * Bytes of any other length are rejected at the length step.
    */
-  async buildPayload(metaData, toSignatureData) {
-    const { ownerAddress, ownerNonce, privateKey } = toSignatureData;
-    if (!Number.isInteger(ownerNonce) || ownerNonce < 0) {
-      throw new OwnerNonceFormatError(
-        ownerNonce,
-        "Owner nonce is not positive integer"
-      );
-    }
-    let address;
-    try {
-      address = viem.getAddress(ownerAddress);
-    } catch {
-      throw new OwnerAddressFormatError(
-        ownerAddress,
-        "Owner address is not a valid Ethereum address"
-      );
-    }
-    const payload = this.payload.build({
-      publicKey: metaData.publicKey,
-      operatorIds: operatorSortedList(metaData.operators).map(
-        (operator) => operator.id
-      ),
-      encryptedShares: metaData.encryptedShares
-    });
-    const signature = await buildSignature(
-      `${address}:${ownerNonce}`,
-      privateKey
-    );
-    const signSharesBytes = hexArrayToBytes([signature, payload.sharesData]);
-    payload.sharesData = `0x${signSharesBytes.toString("hex")}`;
-    await this.validateSingleShares(payload.sharesData, {
-      ownerAddress,
-      ownerNonce,
-      publicKey: await privateToPublicKey(privateKey)
-    });
-    return payload;
-  }
   async validateSingleShares(shares, fromSignatureData) {
     const { ownerAddress, ownerNonce, publicKey } = fromSignatureData;
-    if (!Number.isInteger(ownerNonce) || ownerNonce < 0) {
-      throw new OwnerNonceFormatError(
-        ownerNonce,
-        "Owner nonce is not positive integer"
+    if (popOperatorCount(shares) !== void 0) {
+      assertOwnerNonce(ownerNonce);
+      const context = resolvePoPSelection(ownedInput(fromSignatureData.pop));
+      await verifyPoPShares(
+        shares,
+        { ownerAddress, ownerNonce, publicKey },
+        context
+      );
+      return;
+    }
+    assertOwnerNonce(ownerNonce);
+    const address2 = getAddress(ownerAddress);
+    const length = sharesByteLength(shares);
+    if (length === void 0 || !LEGACY_LENGTHS.has(length)) {
+      throw new SharePoPVerificationError(
+        "length",
+        `shares data ${length === void 0 ? "are not hex bytes" : `of ${length} bytes`} fit neither the legacy layout (96 + 304n bytes) nor the PoP layout (96 + 400n bytes) for ${SUPPORTED_OPERATOR_COUNTS.join(", ")} operators`,
+        length === void 0 ? {} : { actualLength: length }
       );
     }
-    const address = viem.getAddress(ownerAddress);
     const signaturePt = shares.replace("0x", "").substring(0, SIGNATURE_LENGTH);
     await validateSignature(
-      `${address}:${ownerNonce}`,
+      registrationSignatureData(address2, ownerNonce),
       `0x${signaturePt}`,
       publicKey
     );
   }
   /**
-   * Build shares from bytes string and operators list length
+   * Build shares from bytes string and operators list length.
+   * The layout follows from the length alone: 96 + 304n bytes (legacy) or
+   * 96 + 400n bytes (PoP); any other length is rejected. Returns the n share
+   * public keys (0x hex) and the n 256-byte ciphertexts at their fixed offsets
+   * (base64), in both layouts.
    * @param bytes
    * @param operatorCount
    */
   buildSharesFromBytes(bytes, operatorCount) {
-    if (!bytes.startsWith("0x") || !/^(0x)?[0-9a-fA-F]*$/.test(bytes)) {
-      throw new SSVKeysException("Invalid byte string format");
-    }
-    if (operatorCount <= 0 || !Number.isInteger(operatorCount)) {
+    const decoded = decodeSharesHex(bytes);
+    if (!Number.isSafeInteger(operatorCount) || operatorCount <= 0) {
       throw new SSVKeysException("Invalid operator count");
     }
-    const sharesPt = bytes.slice(2 + SIGNATURE_LENGTH);
-    const pkSplit = sharesPt.substring(0, operatorCount * PUBLIC_KEY_LENGTH);
-    const pkBytes = viem.toBytes("0x" + pkSplit);
-    const sharesPublicKeys = this.splitArray(operatorCount, pkBytes).map(
-      (item) => viem.toHex(item)
-    );
-    const eSplit = bytes.substring(operatorCount * PUBLIC_KEY_LENGTH);
-    const eBytes = viem.toBytes("0x" + eSplit);
-    const encryptedKeys = this.splitArray(operatorCount, eBytes).map(
-      (item) => Buffer.from(viem.toHex(item).slice(2), "hex").toString("base64")
-    );
-    return { sharesPublicKeys, encryptedKeys };
+    const parsed = parseSharesData(decoded, operatorCount);
+    return {
+      sharesPublicKeys: parsed.sharePublicKeys.map((key) => bytesToHex(key)),
+      encryptedKeys: parsed.encryptedKeys.map(
+        (ciphertext) => Buffer.from(ciphertext).toString("base64")
+      )
+    };
   }
   /**
    * Updates the current instance with partial data and payload, and validates.
@@ -18921,12 +19661,20 @@ const _KeySharesItem = class _KeySharesItem2 {
    * Validate everything
    */
   validate() {
-    classValidator.validateSync(this);
+    validateSync(this);
   }
   /**
    * Stringify key shares to be ready for saving in file.
+   *
+   * A legacy or empty item keeps its unversioned shape. A PoP item is
+   * serialized from its explicit schema fields only after a successful full
+   * verification of the same contents (`createShares`, `fromJson`); it throws
+   * when it was never verified or changed since.
    */
   toJson() {
+    if (isPoPKeySharesItem(this)) {
+      return JSON.stringify(verifiedFileItem(this), null, 2);
+    }
     return JSON.stringify(
       {
         data: this.data || null,
@@ -18936,51 +19684,154 @@ const _KeySharesItem = class _KeySharesItem2 {
       2
     );
   }
-  splitArray(parts, arr) {
-    const partLength = Math.floor(arr.length / parts);
-    const partsArr = [];
-    for (let i = 0; i < parts; i++) {
-      const start = i * partLength;
-      const end = start + partLength;
-      partsArr.push(arr.slice(start, end));
-    }
-    return partsArr;
-  }
   /**
    * Initialise from JSON or object data.
    */
   static async fromJson(content) {
-    const body = typeof content === "string" ? JSON.parse(content) : content;
-    const instance = new _KeySharesItem2();
-    try {
-      instance.data.update(body.data);
-      instance.payload.update(body.payload);
-      instance.validate();
+    return readKeySharesItem(content);
+  }
+}
+__decorateClass$1([
+  IsOptional(),
+  ValidateNested()
+], KeySharesItem.prototype, "data");
+__decorateClass$1([
+  IsOptional(),
+  ValidateNested()
+], KeySharesItem.prototype, "payload");
+__decorateClass$1([
+  IsOptional()
+], KeySharesItem.prototype, "error");
+const isPoPKeySharesItem = (item) => itemLayout(item) === "pop" || hasVerificationRecord(item);
+const readKeySharesItem = async (content, expected) => {
+  const parsed = typeof content === "string" ? JSON.parse(content) : content;
+  const instance = new KeySharesItem();
+  try {
+    const body = typeof content === "string" ? parsed : ownedInput(parsed);
+    instance.data.update(body.data);
+    instance.payload.update(body.payload);
+    instance.validate();
+    const layout = itemLayout(instance);
+    if (expected && (expected.layout === "pop" ? layout !== "pop" : layout === "pop")) {
+      throw new KeySharesFileError(
+        `The keyshares item layout (${layout}) does not match the file version ${expected.version}, which holds ${expected.layout === "pop" ? "PoP" : "legacy"} layout items`
+      );
+    }
+    if (layout === "pop") {
+      const { snapshot, fileItem } = preparePoPItem(instance);
+      await verifySharePoP(snapshot.sharesData, snapshot.context);
+      recordVerifiedItem(instance, fileItem);
+    } else {
       await instance.validateSingleShares(instance.payload.sharesData, {
         ownerAddress: instance.data.ownerAddress,
         ownerNonce: instance.data.ownerNonce,
         publicKey: instance.data.publicKey
       });
-    } catch (e) {
-      instance.error = e;
     }
-    return instance;
+  } catch (e) {
+    instance.error = e;
+  }
+  return instance;
+};
+const isPoPLayout = (shares, operatorsCount) => {
+  try {
+    return parseSharesData(decodeSharesHex(shares), operatorsCount).layout === "pop";
+  } catch {
+    return false;
   }
 };
-__decorateClass$1([
-  classValidator.IsOptional(),
-  classValidator.ValidateNested()
-], _KeySharesItem.prototype, "data");
-__decorateClass$1([
-  classValidator.IsOptional(),
-  classValidator.ValidateNested()
-], _KeySharesItem.prototype, "payload");
-__decorateClass$1([
-  classValidator.IsOptional()
-], _KeySharesItem.prototype, "error");
-let KeySharesItem = _KeySharesItem;
+const validateRegisteredShares = async ({
+  shares,
+  operatorsCount,
+  validatorPublicKey,
+  isAccountExists,
+  ownerAddress,
+  ownerNonce,
+  blockNumber
+}, popContext) => {
+  const keySharesItem = new KeySharesItem();
+  let restoredSharesPublicKeys;
+  let restoredSharesEncryptedKeys;
+  let sharesError = "";
+  let sharesErrorMessage = "";
+  let signatureError = "";
+  let signatureErrorMessage = "";
+  let errorMessage = "";
+  let failedStep;
+  let operatorId;
+  try {
+    const restoredShares = keySharesItem.buildSharesFromBytes(
+      shares,
+      operatorsCount
+    );
+    const { sharesPublicKeys, encryptedKeys } = restoredShares;
+    restoredSharesPublicKeys = sharesPublicKeys;
+    restoredSharesEncryptedKeys = encryptedKeys;
+  } catch (e) {
+    sharesError = e.stack || e.trace || e;
+    sharesErrorMessage = e.message;
+    errorMessage = "Can not extract shares from bytes";
+  }
+  if (!sharesError && !errorMessage) {
+    const signatureData = {
+      ownerNonce,
+      publicKey: validatorPublicKey,
+      ownerAddress
+    };
+    const pop = isPoPLayout(shares, operatorsCount);
+    try {
+      if (pop) {
+        const context = popContext();
+        if (context.operatorIds.length !== operatorsCount) {
+          throw new SharePoPVerificationError(
+            "context",
+            `operatorsCount ${operatorsCount} does not match the ${context.operatorIds.length} operator IDs of the pop context`
+          );
+        }
+        await verifyPoPShares(shares, signatureData, context);
+      } else {
+        await keySharesItem.validateSingleShares(shares, signatureData);
+      }
+    } catch (e) {
+      signatureError = e.stack || e.trace || e;
+      signatureErrorMessage = e.message;
+      if (pop) {
+        failedStep = e instanceof SharePoPVerificationError ? e.failedStep : "context";
+        operatorId = e instanceof SharePoPVerificationError ? e.operatorId : void 0;
+      }
+      errorMessage = "Failed to validate single shares";
+      if (isAccountExists) {
+        errorMessage += `. Account exist for owner address: ${ownerAddress}`;
+      } else {
+        errorMessage += `. Account is not synced for owner address: ${ownerAddress}`;
+      }
+      if (ownerNonce) {
+        errorMessage += `. Used nonce: ${ownerNonce}`;
+      }
+      errorMessage += `. Signature Data: ${JSON.stringify(signatureData)}`;
+    }
+  }
+  return {
+    isValid: !sharesError && !signatureError && !errorMessage,
+    isSharesValid: !sharesError,
+    sharesPublicKeys: restoredSharesPublicKeys,
+    encryptedKeys: restoredSharesEncryptedKeys,
+    memo: !!sharesError || !!signatureError ? [
+      {
+        message: errorMessage,
+        error: sharesError || signatureError,
+        data: `${sharesErrorMessage}${signatureErrorMessage ? ". " + signatureErrorMessage : ""}`,
+        blockNumber
+      }
+    ] : [],
+    // Present only on a PoP failure, so legacy results keep their shape.
+    ...failedStep === void 0 ? {} : {
+      failedStep,
+      ...operatorId === void 0 ? {} : { operatorId }
+    }
+  };
+};
 class SSVKeys {
-  threshold;
   /**
    * Extract private key from keystore data using keystore password.
    * Generally can be used in browsers when the keystore data has been provided by browser.
@@ -18989,121 +19840,15 @@ class SSVKeys {
    */
   async extractKeys(data, password) {
     const privateKey = await new EthereumKeyStore(data).getPrivateKey(password);
-    if (!bls.deserializeHexStrToSecretKey) {
-      await bls.init(bls.BLS12_381);
-    }
+    await ensureBls();
     return {
       privateKey: `0x${privateKey}`,
       publicKey: `0x${bls.deserializeHexStrToSecretKey(privateKey).getPublicKey().serializeToHexStr()}`
     };
   }
-  /**
-   * Build threshold using private key and list of operators.
-   * @param privateKey
-   * @param operators
-   */
-  async createThreshold(privateKey, operators) {
-    const sortedOperators = operatorSortedList(operators);
-    this.threshold = await new Threshold().create(
-      privateKey,
-      sortedOperators.map((item) => item.id)
-    );
-    return this.threshold;
-  }
-  /**
-   * Encrypt operators shares using operators list (id, publicKey).
-   * @param operators
-   * @param shares
-   */
-  async encryptShares(operators, shares) {
-    const sortedOperators = operatorSortedList(operators);
-    const decodedOperatorPublicKeys = sortedOperators.map(
-      (item) => Buffer.from(item.operatorKey, "base64").toString()
-    );
-    return new Encryption(decodedOperatorPublicKeys, shares).encrypt();
-  }
-  /**
-   * Build shares from private key, operators list
-   * @param privateKey
-   * @param operators
-   */
-  async buildShares(privateKey, operators) {
-    const threshold = await this.createThreshold(privateKey, operators);
-    return this.encryptShares(operators, threshold.shares);
-  }
-  /**
-   * Getting threshold if it has been created before.
-   */
-  getThreshold() {
-    return this.threshold;
-  }
-  async validateSharesPostRegistration({
-    shares,
-    operatorsCount,
-    validatorPublicKey,
-    isAccountExists,
-    ownerAddress,
-    ownerNonce,
-    blockNumber
-  }) {
-    const keySharesItem = new KeySharesItem();
-    let restoredSharesPublicKeys;
-    let restoredSharesEncryptedKeys;
-    let sharesError = "";
-    let sharesErrorMessage = "";
-    let signatureError = "";
-    let signatureErrorMessage = "";
-    let errorMessage = "";
-    try {
-      const restoredShares = keySharesItem.buildSharesFromBytes(
-        shares,
-        operatorsCount
-      );
-      const { sharesPublicKeys, encryptedKeys } = restoredShares;
-      restoredSharesPublicKeys = sharesPublicKeys;
-      restoredSharesEncryptedKeys = encryptedKeys;
-    } catch (e) {
-      sharesError = e.stack || e.trace || e;
-      sharesErrorMessage = e.message;
-      errorMessage = "Can not extract shares from bytes";
-    }
-    if (!sharesError && !errorMessage) {
-      const signatureData = {
-        ownerNonce,
-        publicKey: validatorPublicKey,
-        ownerAddress
-      };
-      try {
-        await keySharesItem.validateSingleShares(shares, signatureData);
-      } catch (e) {
-        signatureError = e.stack || e.trace || e;
-        signatureErrorMessage = e.message;
-        errorMessage = "Failed to validate single shares";
-        if (isAccountExists) {
-          errorMessage += `. Account exist for owner address: ${ownerAddress}`;
-        } else {
-          errorMessage += `. Account is not synced for owner address: ${ownerAddress}`;
-        }
-        if (ownerNonce) {
-          errorMessage += `. Used nonce: ${ownerNonce}`;
-        }
-        errorMessage += `. Signature Data: ${JSON.stringify(signatureData)}`;
-      }
-    }
-    return {
-      isValid: !sharesError && !signatureError && !errorMessage,
-      isSharesValid: !sharesError,
-      sharesPublicKeys: restoredSharesPublicKeys,
-      encryptedKeys: restoredSharesEncryptedKeys,
-      memo: !!sharesError || !!signatureError ? [
-        {
-          message: errorMessage,
-          error: sharesError || signatureError,
-          data: `${sharesErrorMessage}${signatureErrorMessage ? ". " + signatureErrorMessage : ""}`,
-          blockNumber
-        }
-      ] : []
-    };
+  async validateSharesPostRegistration(args) {
+    const pop = ownedInput(args.pop);
+    return validateRegisteredShares(args, () => resolvePoPSelection(pop));
   }
 }
 const debug$1 = typeof process === "object" && process.env && process.env.NODE_DEBUG && /\bsemver\b/i.test(process.env.NODE_DEBUG) ? (...args) => console.error("SEMVER", ...args) : () => {
@@ -19121,14 +19866,14 @@ var constants = {
   MAX_SAFE_INTEGER: MAX_SAFE_INTEGER$1
 };
 var re$1 = { exports: {} };
-(function(module2, exports$1) {
+(function(module, exports$1) {
   const {
     MAX_SAFE_COMPONENT_LENGTH: MAX_SAFE_COMPONENT_LENGTH2,
     MAX_SAFE_BUILD_LENGTH: MAX_SAFE_BUILD_LENGTH2,
     MAX_LENGTH: MAX_LENGTH2
   } = constants;
   const debug2 = debug_1;
-  exports$1 = module2.exports = {};
+  exports$1 = module.exports = {};
   const re2 = exports$1.re = [];
   const safeRe = exports$1.safeRe = [];
   const src = exports$1.src = [];
@@ -19563,18 +20308,41 @@ const _KeyShares = class _KeyShares2 {
    * @returns The validation result.
    */
   validate() {
-    classValidator.validateSync(this);
+    validateSync(this);
   }
   /**
-   * Converts the KeyShares instance to a JSON string.
+   * Converts the KeyShares instance to a `v2.0.0` JSON string. Every item must
+   * be a PoP item whose current contents equal a successful full
+   * verification; legacy, mixed, unknown and empty collections are refused.
    * @returns The JSON string representation of the KeyShares instance.
    */
   toJson() {
+    if (this.shares.length === 0) {
+      throw new KeySharesFileError(
+        "A v2.0.0 keyshares file needs at least one PoP keyshares item"
+      );
+    }
+    const legacy = this.shares.findIndex(
+      (item) => !isPoPKeySharesItem(item) && itemLayout(item) === "legacy"
+    );
+    if (legacy !== -1) {
+      throw new KeySharesFileError(
+        `Keyshares item ${legacy} is in the legacy layout: ${LEGACY_WRITE_REFUSAL}`
+      );
+    }
+    const shares = this.shares.map((item, index) => {
+      if (!isPoPKeySharesItem(item)) {
+        throw new KeySharesFileError(
+          `Keyshares item ${index} is not a PoP keyshares item`
+        );
+      }
+      return verifiedFileItem(item);
+    });
     return JSON.stringify(
       {
-        version: `v1.1.0`,
+        version: POP_FILE_VERSION,
         createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-        shares: this.shares.length > 0 ? this.shares : null
+        shares
       },
       null,
       2
@@ -19587,37 +20355,412 @@ const _KeyShares = class _KeyShares2 {
    * @throws Error if the version is incompatible or the shares array is invalid.
    */
   static async fromJson(content) {
-    const body = typeof content === "string" ? JSON.parse(content) : content;
+    const body = typeof content === "string" ? JSON.parse(content) : ownedInput(content);
     if (!validVersion(body.version)) {
       throw new SSVKeysException(
         `The file for keyshares must contain a version mark provided by ssv-keys.`
       );
     }
-    if (!equalVersion(body.version, "v1.1.0") && !equalVersion(body.version, "v1.2.0")) {
+    const isPoPFile = equalVersion(body.version, POP_FILE_VERSION);
+    if (!isPoPFile && !equalVersion(body.version, "v1.1.0") && !equalVersion(body.version, "v1.2.0")) {
       throw new SSVKeysException(
-        `The keyshares file you are attempting to reuse does not have the same version (v1.1.0 or v1.2.0) as supported by ssv-keys`
+        `The keyshares file you are attempting to reuse does not have the same version (v1.1.0, v1.2.0 or v2.0.0) as supported by ssv-keys`
       );
     }
+    const expected = {
+      layout: isPoPFile ? "pop" : "legacy",
+      version: body.version
+    };
     const instance = new _KeyShares2();
     instance.shares = [];
     if (Array.isArray(body.shares)) {
       for (const item of body.shares) {
-        instance.shares.push(await KeySharesItem.fromJson(item));
+        instance.shares.push(await readKeySharesItem(item, expected));
       }
     } else {
-      instance.shares.push(await KeySharesItem.fromJson(body));
+      instance.shares.push(await readKeySharesItem(body, expected));
     }
     return instance;
   }
 };
 __decorateClass([
-  classValidator.IsOptional(),
-  classValidator.ValidateNested({ each: true })
+  IsOptional(),
+  ValidateNested({ each: true })
 ], _KeyShares.prototype, "shares");
 let KeyShares = _KeyShares;
-exports.KeyShares = KeyShares;
-exports.KeySharesItem = KeySharesItem;
-exports.OperatorPublicKeyError = OperatorPublicKeyError;
-exports.OperatorsCountsMismatchError = OperatorsCountsMismatchError;
-exports.SSVKeys = SSVKeys;
-exports.SSVKeysException = SSVKeysException;
+class Encryption {
+  operatorPublicKeys;
+  shares;
+  constructor(operatorPublicKeys, shares) {
+    this.operatorPublicKeys = [...operatorPublicKeys];
+    this.shares = shares;
+  }
+  encrypt() {
+    const encryptedShares = [];
+    for (const [idx, operatorPublicKey] of this.operatorPublicKeys.entries()) {
+      OperatorPublicKeyValidator$1(operatorPublicKey);
+      const forgeEncrypt = new ForgeEncrypt();
+      forgeEncrypt.setPublicKey(operatorPublicKey);
+      const encryptedPrivateKey = forgeEncrypt.encrypt(
+        this.shares[idx].privateKey
+      );
+      if (!encryptedPrivateKey) {
+        throw new OperatorPublicKeyError(
+          {
+            rsa: operatorPublicKey,
+            base64: encryptedPrivateKey
+          },
+          "Private key encryption failed."
+        );
+      }
+      const encryptedShare = {
+        operatorPublicKey,
+        privateKey: encryptedPrivateKey,
+        publicKey: this.shares[idx].publicKey
+      };
+      encryptedShares.push(encryptedShare);
+    }
+    return encryptedShares;
+  }
+}
+class ThresholdInvalidOperatorsLengthError extends SSVKeysException {
+  operators;
+  constructor(operators, message) {
+    super(message);
+    this.operators = operators;
+  }
+}
+class ThresholdInvalidOperatorIdError extends SSVKeysException {
+  operator;
+  constructor(operator, message) {
+    super(message);
+    this.operator = operator;
+  }
+}
+class Threshold {
+  static get DEFAULT_THRESHOLD_NUMBER() {
+    return 3;
+  }
+  /**
+   * Receives list of operators IDs.
+   *  len(operator IDs) := 3 * F + 1
+   *
+   * If F calculated from this formula is not integer number - it will raise exception.
+   * Generate keys and return promise
+   */
+  async create(privateKeyString, operatorIds) {
+    if (typeof privateKeyString !== "string" || !privateKeyString.startsWith("0x")) {
+      throw new PrivateKeyFormatError(
+        void 0,
+        "The private key must be provided in the 0x format."
+      );
+    }
+    operatorIds.forEach((operatorId) => {
+      const valid2 = typeof operatorId === "bigint" ? operatorId > 0n : Number.isSafeInteger(operatorId) && operatorId > 0;
+      if (!valid2) {
+        throw new ThresholdInvalidOperatorIdError(
+          operatorId,
+          `Operator must be integer. Got: ${operatorId}`
+        );
+      }
+    });
+    if (!isOperatorsLengthValid(operatorIds.length)) {
+      throw new ThresholdInvalidOperatorsLengthError(
+        operatorIds.map((id) => Number(id)),
+        "Invalid operators amount. Enter an 3f+1 compatible amount of operator ids."
+      );
+    }
+    await ensureBls();
+    const msk = [];
+    const mpk = [];
+    const privateKey = bls.deserializeHexStrToSecretKey(
+      privateKeyString.replace("0x", "")
+    );
+    const publicKey = privateKey.getPublicKey();
+    msk.push(privateKey);
+    mpk.push(publicKey);
+    const F = (operatorIds.length - 1) / 3;
+    for (let i = 1; i < operatorIds.length - F; i += 1) {
+      const sk = new bls.SecretKey();
+      sk.setByCSPRNG();
+      msk.push(sk);
+      const pk = sk.getPublicKey();
+      mpk.push(pk);
+    }
+    const shares = operatorIds.map((operatorId) => {
+      const id = new bls.Id();
+      id.setStr(BigInt(operatorId).toString(10));
+      const shareSecretKey = new bls.SecretKey();
+      shareSecretKey.share(msk, id);
+      const sharePublicKey = new bls.PublicKey();
+      sharePublicKey.share(mpk, id);
+      return {
+        privateKey: `0x${shareSecretKey.serializeToHexStr()}`,
+        publicKey: `0x${sharePublicKey.serializeToHexStr()}`,
+        id
+      };
+    });
+    return {
+      privateKey: `0x${privateKey.serializeToHexStr()}`,
+      publicKey: `0x${publicKey.serializeToHexStr()}`,
+      shares
+    };
+  }
+}
+class ShareCreationError extends SSVKeysException {
+  step;
+  operatorId;
+  constructor(step, detail, operatorId) {
+    super(`Share creation failed at the ${step} step: ${detail}`);
+    this.step = step;
+    if (operatorId !== void 0) this.operatorId = operatorId;
+  }
+}
+const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const SECRET_KEY = /^0x[0-9a-fA-F]{64}$/;
+const toSafeOperatorId = (value) => {
+  const asNumber = typeof value === "bigint" && value >= 1n && value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : value;
+  if (typeof asNumber !== "number" || !Number.isSafeInteger(asNumber) || asNumber < 1) {
+    throw new ShareCreationError(
+      "operators",
+      "every operator ID must be a positive safe integer"
+    );
+  }
+  return asNumber;
+};
+const checkOperators = (operators) => {
+  if (!Array.isArray(operators)) {
+    throw new ShareCreationError("operators", "operators must be an array");
+  }
+  if (!SUPPORTED_OPERATOR_COUNTS.includes(operators.length)) {
+    throw new ShareCreationError(
+      "operators",
+      `operator count ${operators.length} is not one of ${SUPPORTED_OPERATOR_COUNTS.join(", ")}`
+    );
+  }
+  const checked = operators.map((operator) => {
+    if (!isRecord(operator)) {
+      throw new ShareCreationError("operators", "an operator is not an object");
+    }
+    const id = toSafeOperatorId(operator.id);
+    const key = operator.operatorKey;
+    if (typeof key !== "string" || key.length === 0) {
+      throw new ShareCreationError(
+        "operators",
+        `operator ${id} has no operator key`,
+        id
+      );
+    }
+    try {
+      OperatorPublicKeyValidator$1(key);
+    } catch {
+      throw new ShareCreationError(
+        "operators",
+        `operator ${id} key is not a valid RSA public key`,
+        id
+      );
+    }
+    const trimmed = key.trim();
+    const pem2 = trimmed.startsWith("-----BEGIN") ? trimmed : Buffer.from(trimmed, "base64").toString();
+    let blocks;
+    let modulus;
+    try {
+      blocks = lib.pem.decode(pem2).length;
+      modulus = pemToPublicKey(pem2).n.toString(16);
+    } catch {
+      throw new ShareCreationError(
+        "operators",
+        `operator ${id} key is not a valid RSA public key`,
+        id
+      );
+    }
+    if (blocks !== 1) {
+      throw new ShareCreationError(
+        "operators",
+        `operator ${id} key holds ${blocks} PEM blocks, want exactly one`,
+        id
+      );
+    }
+    return { id, operatorKey: key, pem: pem2, modulus };
+  });
+  checked.sort((a, b) => a.id - b.id);
+  if (checked.some((o, i) => i > 0 && o.id === checked[i - 1].id)) {
+    throw new ShareCreationError(
+      "operators",
+      "operator IDs contain a duplicate"
+    );
+  }
+  const holders = /* @__PURE__ */ new Map();
+  for (const { id, modulus } of checked) {
+    const other = holders.get(modulus);
+    if (other !== void 0) {
+      throw new ShareCreationError(
+        "operators",
+        `operators ${other} and ${id} have the same operator key; every operator must have its own key`
+      );
+    }
+    holders.set(modulus, id);
+  }
+  return checked;
+};
+const createSharesFor = async (network, args) => {
+  if (!isRecord(args)) {
+    throw new ShareCreationError("arguments", "expected one argument object");
+  }
+  const { validatorSecretKey, ownerAddress: owner, nonce } = args;
+  if (typeof owner !== "string" || !isAddress(owner)) {
+    throw new ShareCreationError(
+      "owner",
+      "owner address is not a valid address"
+    );
+  }
+  const ownerAddress = getAddress(owner);
+  if (typeof nonce !== "number" || !Number.isSafeInteger(nonce) || nonce < 0) {
+    throw new ShareCreationError(
+      "nonce",
+      "owner nonce must be a nonnegative safe integer"
+    );
+  }
+  const operators = checkOperators(args.operators);
+  if (typeof validatorSecretKey !== "string" || !SECRET_KEY.test(validatorSecretKey)) {
+    throw new ShareCreationError(
+      "secret key",
+      "the validator secret key must be 0x-prefixed 32-byte hex"
+    );
+  }
+  await ensureBls();
+  const ids = operators.map((o) => o.id);
+  let threshold;
+  try {
+    threshold = await new Threshold().create(validatorSecretKey, ids);
+  } catch {
+    throw new ShareCreationError(
+      "split",
+      "the validator secret key could not be split (not a valid BLS secret key)"
+    );
+  }
+  const validatorPublicKey = threshold.publicKey;
+  const encryptedKeys = operators.map((operator, i) => {
+    let ciphertext;
+    try {
+      const [share] = new Encryption(
+        [operator.pem],
+        [threshold.shares[i]]
+      ).encrypt();
+      ciphertext = new Uint8Array(Buffer.from(share.privateKey, "base64"));
+    } catch {
+      throw new ShareCreationError(
+        "encryption",
+        `the share for operator ${operator.id} could not be encrypted with its key`,
+        operator.id
+      );
+    }
+    if (ciphertext.length !== ENCRYPTED_KEY_LENGTH) {
+      throw new ShareCreationError(
+        "encryption",
+        `operator ${operator.id} ciphertext is ${ciphertext.length} bytes, want ${ENCRYPTED_KEY_LENGTH} (a 2048-bit RSA key)`,
+        operator.id
+      );
+    }
+    return ciphertext;
+  });
+  const registration = normalizeRegistration({
+    chainId: network.chainId,
+    contractAddress: network.contractAddress,
+    ownerAddress,
+    ownerNonce: nonce,
+    validatorPublicKey
+  });
+  const sharePublicKeys = threshold.shares.map(
+    (share) => hexToBytes(share.publicKey)
+  );
+  let signature;
+  let proofs;
+  try {
+    signature = hexToBytes(
+      await buildSignature(
+        registrationSignatureData(ownerAddress, nonce),
+        validatorSecretKey
+      )
+    );
+    proofs = threshold.shares.map(
+      (share, i) => bls.deserializeHexStrToSecretKey(share.privateKey.replace(/^0x/, "")).sign(
+        sharePoPMessage(
+          registration,
+          sharePublicKeys[i],
+          BigInt(ids[i]),
+          encryptedKeys[i]
+        )
+      ).serialize()
+    );
+  } catch {
+    throw new ShareCreationError("signing", "signing failed");
+  }
+  const sharesData = encodeSharesData({
+    signature,
+    sharePublicKeys,
+    encryptedKeys,
+    proofs
+  });
+  await verifySharePoP(sharesData, {
+    chainId: network.chainId,
+    contractAddress: network.contractAddress,
+    ownerAddress,
+    ownerNonce: nonce,
+    validatorPublicKey,
+    operatorIds: ids
+  });
+  const item = new KeySharesItem();
+  item.data.update({
+    ownerAddress,
+    ownerNonce: nonce,
+    publicKey: validatorPublicKey,
+    operators: operators.map(({ id, operatorKey }) => ({ id, operatorKey })),
+    chainId: network.chainId,
+    contractAddress: network.contractAddress
+  });
+  item.payload.update({
+    publicKey: validatorPublicKey,
+    operatorIds: [...ids],
+    sharesData: bytesToHex(sharesData)
+  });
+  recordCreatedItem(item);
+  return item;
+};
+async function createShares(args) {
+  const network = resolveShareNetworkByName(
+    isRecord(args) ? args.network : void 0
+  );
+  return createSharesFor(network, args);
+}
+export {
+  EthereumWalletError as E,
+  KeyShares as K,
+  LEGACY_WRITE_REFUSAL as L,
+  OperatorPublicKeyError as O,
+  POP_FILE_VERSION as P,
+  SSVKeys as S,
+  KeySharesItem as a,
+  OperatorsCountsMismatchError as b,
+  SSVKeysException as c,
+  createShares as d,
+  decodeSharesHex as e,
+  payloadLayout as f,
+  verifySharePoP as g,
+  snapshotItem as h,
+  itemLayout as i,
+  ShareMetadataError as j,
+  isPoPKeySharesItem as k,
+  preparePoPItem as l,
+  KeySharesFileError as m,
+  ShareCreationError as n,
+  ownedInput as o,
+  parseSharesData as p,
+  KeyStorePasswordError as q,
+  resolveShareNetworkByInstance as r,
+  snapshotPayload as s,
+  createSharesFor as t,
+  fileItemOf as u,
+  validateRegisteredShares as v,
+  writerContextProblem as w
+};

@@ -2,17 +2,11 @@ import { ConfigReturnType } from '../../config/create';
 import { getClusterBalance, getOperatorCapacity } from './methods';
 import { calcDepositFromRunway } from './methods/calc-deposit-from-runway';
 import { validateSharesPreRegistration } from './methods/keyshares';
+import { generateKeyShares } from './methods/keystores';
 import { writeKeysharesFile } from './methods/write-keyshares-file';
 import { RemoveConfigArg } from '../../types/methods';
 export declare const createUtils: (config: ConfigReturnType) => {
-    generateKeyShares: (args: {
-        operatorKeys: string[];
-        operatorIds: number[];
-        keystore: string | string[];
-        keystorePassword: string;
-        ownerAddress: string;
-        nonce: number;
-    }) => Promise<import('../ssv-keys/KeyShares/KeySharesData/KeySharesPayload').KeySharesPayload[]>;
+    generateKeyShares: RemoveConfigArg<typeof generateKeyShares>;
     writeKeysharesFile: RemoveConfigArg<typeof writeKeysharesFile>;
     validateKeysharesJSON: ({ account, operators, keyshares, }: {
         account: import('viem').Address;

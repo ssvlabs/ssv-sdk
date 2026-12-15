@@ -22,11 +22,11 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-const config = require("./config-C-f94_F9.js");
+const config = require("./config-Cckd7GQX.js");
 const lodashEs = require("lodash-es");
 const viem = require("viem");
 const graphqlRequest = require("graphql-request");
-const KeyShares = require("./KeyShares-VvUXAbl_.js");
+const create = require("./create-D-5z0GOL.js");
 var ClusterFeeAssetTypes = /* @__PURE__ */ ((ClusterFeeAssetTypes2) => {
   ClusterFeeAssetTypes2["ETH"] = "ETH";
   ClusterFeeAssetTypes2["SSV"] = "SSV";
@@ -6154,104 +6154,421 @@ const reactivateCluster = async (config$1, { args: { id, amount }, ...writeOptio
     ...writeOptions
   });
 };
-const registerValidators = async (config$1, {
-  args: { keyshares, depositAmount = 0n },
-  ...writeOptions
-}) => {
-  const shares = keyshares.map((share) => {
-    return config.isKeySharesItem(share) ? share.payload : share;
+class UnverifiableEventError extends Error {
+}
+const unverifiable = (reason) => new UnverifiableEventError(reason);
+const settle = (promise) => promise.then(
+  (value) => ({ ok: true, value }),
+  (error) => ({ ok: false, error })
+);
+const isPoPEventShares = (shares, operatorCount) => {
+  if (typeof shares !== "string" || typeof operatorCount !== "number") {
+    return false;
+  }
+  try {
+    return create.parseSharesData(create.decodeSharesHex(shares), operatorCount).layout === "pop";
+  } catch {
+    return false;
+  }
+};
+const sameAddress = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
+const sameHex = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
+const instanceDomain = (config2) => {
+  const chainId = config2.chain?.id;
+  const setter = config2.contractAddresses?.setter;
+  if (typeof chainId !== "number" || !Number.isSafeInteger(chainId) || chainId < 1 || typeof setter !== "string" || !viem.isAddress(setter, { strict: false })) {
+    throw unverifiable(
+      "the instance chain ID or SSV contract address is incomplete"
+    );
+  }
+  return { chainId, contractAddress: viem.getAddress(setter) };
+};
+const decodeValidatorAdded = (log) => {
+  try {
+    const event = viem.decodeEventLog({
+      abi: MainnetV4SetterABI,
+      data: log.data,
+      topics: log.topics
+    });
+    return event.eventName === "ValidatorAdded" ? event.args : void 0;
+  } catch {
+    return void 0;
+  }
+};
+const ownerReceiptLogs = (receipt, owner, setter) => (receipt.logs ?? []).map((log) => ({ log, args: decodeValidatorAdded(log) })).filter(
+  ({ log, args }) => args !== void 0 && sameAddress(log.address, setter) && sameAddress(args.owner, owner)
+);
+const receiptHasPoPOwnerLog = (receipt, owner, setter) => ownerReceiptLogs(receipt, owner, setter).some(
+  ({ args }) => isPoPEventShares(args.shares, args.operatorIds?.length)
+);
+const sameLog = (a, b) => sameAddress(a.address, b.address) && sameHex(a.data, b.data) && sameHex(a.blockHash, b.blockHash) && sameHex(a.transactionHash, b.transactionHash) && a.topics.length === b.topics.length && a.topics.every((topic, i) => sameHex(topic, b.topics[i]));
+const canonicalOwnerLogs = (requestedHash, receipt, response, owner, setter) => {
+  const { blockHash, blockNumber, transactionHash } = receipt;
+  if (typeof blockHash !== "string" || typeof blockNumber !== "bigint" || typeof transactionHash !== "string") {
+    throw unverifiable(
+      "the receipt lacks its block hash, block number or transaction hash (unproven provenance)"
+    );
+  }
+  if (!sameHex(transactionHash, requestedHash)) {
+    throw unverifiable(
+      `the receipt names transaction ${transactionHash}, not the requested ${requestedHash} (unproven provenance)`
+    );
+  }
+  if (receipt.status !== "success") {
+    throw unverifiable(
+      `the receipt status is ${String(receipt.status)}, not success (reverted or unknown)`
+    );
+  }
+  const byIndex = /* @__PURE__ */ new Map();
+  for (const log of response) {
+    if (!sameAddress(log?.address, setter)) continue;
+    const args = log.args;
+    if (!args || typeof args.owner !== "string") {
+      throw unverifiable(
+        "a ValidatorAdded log in the block response has incomplete event data (unproven provenance)"
+      );
+    }
+    if (!sameAddress(args.owner, owner)) continue;
+    if (log.removed === true) {
+      throw unverifiable(
+        `the block log response holds a removed log at index ${String(log.logIndex)}`
+      );
+    }
+    if (typeof log.logIndex !== "number" || typeof log.transactionHash !== "string" || typeof log.blockHash !== "string" || log.blockNumber === null || log.blockNumber === void 0) {
+      throw unverifiable(
+        "a log in the block response lacks its index, transaction hash or block (unproven provenance)"
+      );
+    }
+    if (!sameHex(log.blockHash, blockHash) || BigInt(log.blockNumber) !== blockNumber) {
+      throw unverifiable(
+        `a log in the block response belongs to block ${log.blockHash} at height ${String(log.blockNumber)}, not the receipt block ${blockHash}`
+      );
+    }
+    if (!Array.isArray(args.operatorIds) || typeof args.publicKey !== "string" || typeof args.shares !== "string") {
+      throw unverifiable(
+        `the log at index ${log.logIndex} has incomplete event data (unproven provenance)`
+      );
+    }
+    const seen = byIndex.get(log.logIndex);
+    if (!seen) {
+      byIndex.set(log.logIndex, log);
+    } else if (!sameLog(seen, log)) {
+      throw unverifiable(
+        `the block log response holds conflicting logs at index ${log.logIndex}`
+      );
+    }
+  }
+  const receiptLogs = ownerReceiptLogs(receipt, owner, setter);
+  for (const { log } of receiptLogs) {
+    if (log.removed === true) {
+      throw unverifiable(
+        `the receipt holds a removed log at index ${String(log.logIndex)}`
+      );
+    }
+    if (typeof log.logIndex !== "number" || typeof log.transactionHash !== "string" || typeof log.blockHash !== "string" || typeof log.blockNumber !== "bigint") {
+      throw unverifiable(
+        "a receipt log lacks its index, transaction hash or block (unproven provenance)"
+      );
+    }
+    if (!sameHex(log.transactionHash, transactionHash) || !sameHex(log.blockHash, blockHash) || log.blockNumber !== blockNumber) {
+      throw unverifiable(
+        `the receipt log at index ${log.logIndex} belongs to transaction ${log.transactionHash} in block ${log.blockHash} at height ${log.blockNumber}, not the receipt transaction ${transactionHash} in block ${blockHash} at height ${blockNumber} (unproven provenance)`
+      );
+    }
+    const match = byIndex.get(log.logIndex);
+    if (!match) {
+      throw unverifiable(
+        `the receipt log at index ${log.logIndex} is missing from the block log response`
+      );
+    }
+    if (!sameLog(match, log)) {
+      throw unverifiable(
+        `the block log response conflicts with the receipt log at index ${log.logIndex}`
+      );
+    }
+  }
+  for (const log of byIndex.values()) {
+    if (sameHex(log.transactionHash, transactionHash) && !receiptLogs.some(({ log: r }) => r.logIndex === log.logIndex)) {
+      throw unverifiable(
+        `the block log response holds a log of this transaction at index ${log.logIndex} that the receipt lacks (conflict)`
+      );
+    }
+  }
+  return [...byIndex.values()].sort((a, b) => a.logIndex - b.logIndex);
+};
+const ownerNonceBeforeBlock = async (config2, owner, blockNumber, historical) => {
+  const prior = Number(blockNumber) - 1;
+  if (!Number.isSafeInteger(prior) || prior < 0) {
+    throw unverifiable(`no owner nonce exists before block ${blockNumber}`);
+  }
+  if (!historical.ok) {
+    throw unverifiable(`the owner nonce query at block ${prior} failed`);
+  }
+  const nonce = historical.value?.nonce;
+  if (typeof nonce !== "number" || !Number.isSafeInteger(nonce) || nonce < 0) {
+    throw unverifiable(`the owner nonce at block ${prior} is missing`);
+  }
+  let head;
+  try {
+    head = (await config2.api.getOwnerNonce({ owner }))?.blockNumber;
+  } catch {
+    throw unverifiable(
+      "the subgraph indexed head could not be read, so the owner nonce is not proven"
+    );
+  }
+  if (typeof head !== "number" || !Number.isSafeInteger(head)) {
+    throw unverifiable("the subgraph indexed head is unknown");
+  }
+  if (head < prior) {
+    throw unverifiable(
+      `the subgraph indexed head ${head} is behind block ${prior}, so its owner nonce is not proven`
+    );
+  }
+  return nonce;
+};
+const fetchOwnerBlockLogs = (config2, owner, blockNumber) => config2.publicClient.getContractEvents({
+  abi: MainnetV4SetterABI,
+  address: config2.contractAddresses.setter,
+  eventName: "ValidatorAdded",
+  args: {
+    owner
+  },
+  fromBlock: blockNumber,
+  toBlock: blockNumber
+});
+const UINT64_MAX = (1n << 64n) - 1n;
+const PUBLIC_KEY_HEX = /^0x[0-9a-fA-F]{96}$/;
+const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isSet = (value) => value !== null && value !== void 0;
+const entryError = (index, detail) => new Error(`Keyshares entry ${index} ${detail}`);
+const isOperatorId = (id) => typeof id === "number" && Number.isSafeInteger(id) && id >= 1 || typeof id === "bigint" && id >= 1n && id <= UINT64_MAX;
+const sameOwner = (recorded, effective) => viem.isAddress(recorded, { strict: false }) && viem.isAddress(effective, { strict: false }) && viem.getAddress(recorded) === viem.getAddress(effective);
+const metadataError = (index, detail) => new create.ShareMetadataError(
+  `Invalid share registration metadata: keyshares entry ${index} ${detail}`
+);
+const sameMetadata = (a, b) => a.ownerAddress === b.ownerAddress && a.ownerNonce === b.ownerNonce && a.chainId === b.chainId && a.contractAddress === b.contractAddress;
+const assertDataAgrees = (data, snapshot, index) => {
+  if (isSet(data.publicKey) && String(data.publicKey).toLowerCase() !== snapshot.context.validatorPublicKey) {
+    throw metadataError(index, "data.publicKey differs from payload.publicKey");
+  }
+  if (Array.isArray(data.operators)) {
+    const ids = data.operators.map(
+      (o) => isRecord(o) ? o.id : void 0
+    );
+    const expected = snapshot.context.operatorIds;
+    if (ids.length !== expected.length || ids.some((id, i) => !isOperatorId(id) || BigInt(id) !== expected[i])) {
+      throw metadataError(
+        index,
+        "data.operators differ from payload.operatorIds"
+      );
+    }
+  }
+};
+const metadataOf = (entry, isItem, index) => {
+  if (!isItem) return create.snapshotPayload(entry);
+  const { data, payload } = entry;
+  const fromData = create.snapshotItem(entry);
+  if (!fromData && (isSet(data.ownerAddress) || isSet(data.ownerNonce))) {
+    throw metadataError(
+      index,
+      "records an owner or nonce but no chainId and contractAddress; a PoP-layout item must record all four"
+    );
+  }
+  const fromPayload = create.snapshotPayload(payload);
+  if (!fromPayload) return fromData;
+  if (fromData) {
+    if (!sameMetadata(fromData.metadata, fromPayload.metadata)) {
+      throw metadataError(
+        index,
+        "payload.registration differs from the owner, nonce, chainId and contractAddress recorded in data"
+      );
+    }
+    return fromData;
+  }
+  assertDataAgrees(data, fromPayload, index);
+  return fromPayload;
+};
+const preflightRegistration = (config$1, input, ownerAddress) => {
+  const keyshares = create.ownedInput(input);
+  const network = create.resolveShareNetworkByInstance(
+    config$1?.chain?.id,
+    config$1?.contractAddresses?.setter
+  );
+  if (!Array.isArray(keyshares) || keyshares.length === 0) {
+    throw new Error(
+      "No keyshares to register: pass at least one keyshares item or payload"
+    );
+  }
+  const entries = keyshares.map((entry) => {
+    const isItem = config.isKeySharesItem(entry);
+    return {
+      entry,
+      isItem,
+      payload: isItem ? entry.payload : entry
+    };
   });
-  const operatorIds = shares[0].operatorIds;
-  const clusterSize = operatorIds.length;
+  const first = entries[0].payload;
+  const firstIds = isRecord(first) ? first.operatorIds : void 0;
+  const clusterSize = Array.isArray(firstIds) ? firstIds.length : 0;
   const limit = config.registerValidatorsByClusterSizeLimits[clusterSize];
   if (!limit) {
     throw new Error(
       `Invalid number of operators in keyshares: ${clusterSize}, should be one of: ${Object.keys(config.registerValidatorsByClusterSizeLimits).join(", ")}`
     );
   }
-  if (shares.length > limit) {
+  if (entries.length > limit) {
     throw new Error(
       `You can't register more than ${limit} validators in a single transaction`
     );
   }
-  const ownerAddress = config$1.walletClient?.account?.address;
+  entries.forEach(({ entry, isItem, payload }, index) => {
+    const layout = isItem ? create.itemLayout(entry) : create.payloadLayout(payload);
+    if (layout === "legacy") {
+      throw entryError(
+        index,
+        "is in the legacy layout: legacy keyshares cannot be registered with this SDK version; use @ssv-labs/ssv-sdk 1.1.1 to register them"
+      );
+    }
+    if (layout !== "pop") {
+      throw entryError(
+        index,
+        "shares data fit neither the legacy nor the PoP layout for its operator count"
+      );
+    }
+  });
+  const operatorIds = firstIds;
+  entries.forEach(({ payload }, index) => {
+    const p = payload;
+    if (typeof p.publicKey !== "string" || !PUBLIC_KEY_HEX.test(p.publicKey)) {
+      throw entryError(index, "publicKey is not a 48-byte 0x hex string");
+    }
+    const ids = p.operatorIds;
+    if (!ids.every(isOperatorId)) {
+      throw entryError(
+        index,
+        "has an invalid operator ID: operator IDs must be positive safe integers or uint64 bigints"
+      );
+    }
+    if (ids.some((id, i) => i > 0 && BigInt(id) <= BigInt(ids[i - 1]))) {
+      throw entryError(index, "operator IDs must be strictly ascending");
+    }
+    if (ids.length !== operatorIds.length || ids.some((id, i) => BigInt(id) !== BigInt(operatorIds[i]))) {
+      throw entryError(index, "operator IDs differ from keyshares entry 0");
+    }
+  });
+  const checked = entries.map(({ entry, isItem, payload }, index) => {
+    const snapshot = metadataOf(entry, isItem, index);
+    if (snapshot) {
+      const { metadata } = snapshot;
+      if (metadata.chainId !== network.chainId || viem.getAddress(metadata.contractAddress) !== viem.getAddress(network.contractAddress)) {
+        throw entryError(
+          index,
+          `was signed for chain ${metadata.chainId} and contract ${viem.getAddress(metadata.contractAddress)}, but this instance registers on chain ${network.chainId} with contract ${network.contractAddress}`
+        );
+      }
+      if (!sameOwner(metadata.ownerAddress, ownerAddress)) {
+        throw entryError(
+          index,
+          `was signed for owner ${viem.getAddress(metadata.ownerAddress)}, not the registering owner ${String(ownerAddress)}`
+        );
+      }
+    }
+    const p = payload;
+    return {
+      snapshot,
+      publicKey: snapshot ? snapshot.context.validatorPublicKey : p.publicKey,
+      sharesData: snapshot ? viem.bytesToHex(snapshot.sharesData) : p.sharesData
+    };
+  });
+  const outbound = Object.freeze({
+    ownerAddress,
+    operatorIds: Object.freeze([...operatorIds]),
+    publicKeys: Object.freeze(checked.map((c) => c.publicKey)),
+    sharesData: Object.freeze(checked.map((c) => c.sharesData))
+  });
+  return (async () => {
+    for (const { snapshot } of checked) {
+      if (snapshot) await create.verifySharePoP(snapshot.sharesData, snapshot.context);
+    }
+    return outbound;
+  })();
+};
+const lookupCluster = async (config$1, batch) => {
+  const clusterId = config.createClusterId(
+    batch.ownerAddress,
+    batch.operatorIds
+  );
+  const { cluster } = await config$1.api.getCluster({
+    id: clusterId
+  });
+  return cluster ? config.toSolidityCluster(cluster) : config.createEmptyCluster();
+};
+const registerValidators = async (config2, {
+  args: { keyshares, depositAmount = 0n },
+  ...writeOptions
+}) => {
+  const ownerAddress = config2.walletClient?.account?.address;
   if (!ownerAddress) {
     throw new Error(
       "walletClient with account is required for write operations"
     );
   }
-  const clusterId = config.createClusterId(ownerAddress, operatorIds);
-  const { cluster } = await config$1.api.getCluster({
-    id: clusterId
-  });
-  const snapshot = cluster ? config.toSolidityCluster(cluster) : config.createEmptyCluster();
-  if (shares.length === 1) {
-    return config$1.contract.ssv.write.registerValidator({
+  const batch = await preflightRegistration(config2, keyshares, ownerAddress);
+  const snapshot = await lookupCluster(config2, batch);
+  const operatorIds = batch.operatorIds.map(BigInt);
+  if (batch.publicKeys.length === 1) {
+    return config2.contract.ssv.write.registerValidator({
       value: depositAmount,
       args: {
         cluster: snapshot,
-        operatorIds: operatorIds.map(BigInt),
-        publicKey: shares[0].publicKey,
-        sharesData: shares[0].sharesData
+        operatorIds,
+        publicKey: batch.publicKeys[0],
+        sharesData: batch.sharesData[0]
       },
       ...writeOptions
     });
   }
-  return config$1.contract.ssv.write.bulkRegisterValidator({
+  return config2.contract.ssv.write.bulkRegisterValidator({
     value: depositAmount,
     args: {
       cluster: snapshot,
-      operatorIds: operatorIds.map(BigInt),
-      publicKeys: shares.map((share) => share.publicKey),
-      sharesData: shares.map((share) => share.sharesData)
+      operatorIds,
+      publicKeys: [...batch.publicKeys],
+      sharesData: [...batch.sharesData]
     },
     ...writeOptions
   });
 };
-const registerValidatorsRawData = async (config$1, { args: { keyshares, ownerAddress } }) => {
-  const shares = keyshares.map((share) => {
-    return config.isKeySharesItem(share) ? share.payload : share;
-  });
-  const operatorIds = shares[0].operatorIds;
-  const clusterSize = operatorIds.length;
-  const limit = config.registerValidatorsByClusterSizeLimits[clusterSize];
-  if (!limit) {
-    throw new Error(
-      `Invalid number of operators in keyshares: ${clusterSize}, should be one of: ${Object.keys(config.registerValidatorsByClusterSizeLimits).join(", ")}`
-    );
-  }
-  if (shares.length > limit) {
-    throw new Error(
-      `You can't register more than ${limit} validators in a single transaction`
-    );
-  }
-  const resolvedOwnerAddress = ownerAddress ?? config$1.walletClient?.account?.address;
+const registerValidatorsRawData = async (config2, { args: { keyshares, ownerAddress } }) => {
+  const resolvedOwnerAddress = ownerAddress ?? config2.walletClient?.account?.address;
   if (!resolvedOwnerAddress) {
     throw new Error(
       "ownerAddress is required when walletClient.account.address is not available"
     );
   }
-  const clusterId = config.createClusterId(resolvedOwnerAddress, operatorIds);
-  const { cluster } = await config$1.api.getCluster({
-    id: clusterId
-  });
-  const snapshot = cluster ? config.toSolidityCluster(cluster) : config.createEmptyCluster();
-  if (shares.length === 1) {
-    return config$1.contract.ssv.write.registerValidator.getTransactionData({
+  const batch = await preflightRegistration(
+    config2,
+    keyshares,
+    resolvedOwnerAddress
+  );
+  const snapshot = await lookupCluster(config2, batch);
+  const operatorIds = batch.operatorIds.map(BigInt);
+  if (batch.publicKeys.length === 1) {
+    return config2.contract.ssv.write.registerValidator.getTransactionData({
       cluster: snapshot,
-      operatorIds: operatorIds.map(BigInt),
-      publicKey: shares[0].publicKey,
-      sharesData: shares[0].sharesData
+      operatorIds,
+      publicKey: batch.publicKeys[0],
+      sharesData: batch.sharesData[0]
     });
   }
-  return config$1.contract.ssv.write.bulkRegisterValidator.getTransactionData({
+  return config2.contract.ssv.write.bulkRegisterValidator.getTransactionData({
     cluster: snapshot,
-    operatorIds: operatorIds.map(BigInt),
-    publicKeys: shares.map((share) => share.publicKey),
-    sharesData: shares.map((share) => share.sharesData)
+    operatorIds,
+    publicKeys: [...batch.publicKeys],
+    sharesData: [...batch.sharesData]
   });
 };
-const ssvKeys$1 = new KeyShares.SSVKeys();
+const ssvKeys = new create.SSVKeys();
 const validateSharesPostRegistration = async (config2, args) => {
   const ownerAddress = args.ownerAddress ?? config2.walletClient?.account?.address;
   if (!ownerAddress) {
@@ -6262,51 +6579,133 @@ const validateSharesPostRegistration = async (config2, args) => {
   const receipt = await config2.publicClient.waitForTransactionReceipt({
     hash: args.txHash
   });
-  const ownerNonceResponse = await config2.api.getOwnerNonce({
-    owner: ownerAddress,
-    block: Number(receipt.blockNumber) - 1
-  });
-  const ownerNonce = ownerNonceResponse?.nonce;
-  if (lodashEs.isUndefined(ownerNonce)) {
-    throw new Error("Could not fetch owner nonce");
-  }
-  const validatorAddedEvents = await config2.publicClient.getContractEvents({
-    abi: MainnetV4SetterABI,
-    address: config2.contractAddresses.setter,
-    eventName: "ValidatorAdded",
-    args: {
-      owner: ownerAddress
-    },
-    fromBlock: receipt.blockNumber,
-    toBlock: receipt.blockNumber
-  });
-  if (!validatorAddedEvents.length) {
-    throw new Error("No ValidatorAdded events found in the receipt");
-  }
-  const validations = [];
-  for (const [index, e] of validatorAddedEvents.entries()) {
-    validations.push({
-      event: e,
-      validation: await ssvKeys$1.validateSharesPostRegistration({
-        blockNumber: Number(receipt.blockNumber),
-        operatorsCount: e.args.operatorIds.length,
-        isAccountExists: false,
-        ownerAddress,
-        ownerNonce: ownerNonce + index,
-        shares: e.args.shares,
-        validatorPublicKey: e.args.publicKey
-      })
-    });
-  }
-  const isValid = validations.every((r) => r.validation.isValid);
-  const invalids = validations.filter((r) => !r.validation.isValid);
-  return {
-    isValid,
-    validations,
-    invalids,
-    ownerNonceAtBlock: ownerNonce,
-    block: Number(receipt.blockNumber)
+  const historical = await settle(
+    config2.api.getOwnerNonce({
+      owner: ownerAddress,
+      block: Number(receipt.blockNumber) - 1
+    })
+  );
+  const legacyOwnerNonce = () => {
+    if (!historical.ok) throw historical.error;
+    const ownerNonce = historical.value?.nonce;
+    if (lodashEs.isUndefined(ownerNonce)) {
+      throw new Error("Could not fetch owner nonce");
+    }
+    return ownerNonce;
   };
+  const setter = config2.contractAddresses?.setter;
+  const receiptPoP = typeof setter === "string" && receiptHasPoPOwnerLog(
+    receipt,
+    ownerAddress,
+    setter
+  );
+  const unverifiableReport = (reason) => ({
+    isValid: false,
+    status: "unverifiable",
+    reason,
+    validations: [],
+    invalids: [],
+    ownerNonceAtBlock: void 0,
+    block: Number(receipt.blockNumber)
+  });
+  let validatorAddedEvents;
+  try {
+    validatorAddedEvents = await fetchOwnerBlockLogs(
+      config2,
+      ownerAddress,
+      receipt.blockNumber
+    );
+  } catch (e) {
+    if (receiptPoP) return unverifiableReport("the block log request failed");
+    legacyOwnerNonce();
+    throw e;
+  }
+  const popBearing = receiptPoP || validatorAddedEvents.some(
+    (e) => isPoPEventShares(e.args?.shares, e.args?.operatorIds?.length)
+  );
+  if (!popBearing) {
+    const ownerNonce = legacyOwnerNonce();
+    if (!validatorAddedEvents.length) {
+      throw new Error("No ValidatorAdded events found in the receipt");
+    }
+    const validations = [];
+    for (const [index, e] of validatorAddedEvents.entries()) {
+      validations.push({
+        event: e,
+        validation: await ssvKeys.validateSharesPostRegistration({
+          blockNumber: Number(receipt.blockNumber),
+          operatorsCount: e.args.operatorIds.length,
+          isAccountExists: false,
+          ownerAddress,
+          ownerNonce: ownerNonce + index,
+          shares: e.args.shares,
+          validatorPublicKey: e.args.publicKey
+        })
+      });
+    }
+    const isValid = validations.every((r) => r.validation.isValid);
+    const invalids = validations.filter((r) => !r.validation.isValid);
+    return {
+      isValid,
+      validations,
+      invalids,
+      ownerNonceAtBlock: ownerNonce,
+      block: Number(receipt.blockNumber)
+    };
+  }
+  try {
+    const domain = instanceDomain(config2);
+    const events = canonicalOwnerLogs(
+      args.txHash,
+      receipt,
+      validatorAddedEvents,
+      ownerAddress,
+      domain.contractAddress
+    );
+    if (!events.length) {
+      throw new Error("No ValidatorAdded events found in the receipt");
+    }
+    const priorNonce = await ownerNonceBeforeBlock(
+      config2,
+      ownerAddress,
+      receipt.blockNumber,
+      historical
+    );
+    const validations = [];
+    for (const [position, e] of events.entries()) {
+      const operatorIds = [...e.args.operatorIds];
+      validations.push({
+        event: e,
+        validation: await create.validateRegisteredShares(
+          {
+            blockNumber: Number(receipt.blockNumber),
+            operatorsCount: operatorIds.length,
+            isAccountExists: false,
+            ownerAddress,
+            ownerNonce: priorNonce + position,
+            shares: e.args.shares,
+            validatorPublicKey: e.args.publicKey
+          },
+          () => ({ operatorIds, domain })
+        )
+      });
+    }
+    const isValid = validations.every((r) => r.validation.isValid);
+    const invalids = validations.filter((r) => !r.validation.isValid);
+    return {
+      isValid,
+      status: isValid ? "verified" : "invalid",
+      validations,
+      invalids,
+      ownerNonceAtBlock: priorNonce,
+      block: Number(receipt.blockNumber)
+    };
+  } catch (e) {
+    if (e instanceof UnverifiableEventError) {
+      return unverifiableReport(e.message);
+    }
+    throw e;
+  }
 };
 const removeValidators = async (config$1, { args: { id, publicKeys }, ...writeOptions }) => {
   const { cluster } = await config$1.api.getCluster({ id });
@@ -6626,16 +7025,71 @@ const isKeySharesPayload = (value) => {
 const isKeySharesPayloadList = (value) => {
   return Array.isArray(value) && value.every(isKeySharesPayload);
 };
-const buildKeysharesFromPayloads = (payloads) => {
-  const shares = payloads.map((payload) => {
-    const item = new KeyShares.KeySharesItem();
-    item.payload.update(payload);
-    return item;
+const LEGACY_NOT_REGISTRABLE = "Legacy layout keyshares cannot be registered with this SDK version; use @ssv-labs/ssv-sdk 1.1.1 to register them";
+const layoutError = (index) => new create.KeySharesFileError(
+  `Keyshares entry ${index} shares data fit neither the legacy nor the PoP layout for its operator count`
+);
+const itemFromSnapshot = (snapshot) => {
+  const { metadata, context } = snapshot;
+  const item = new create.KeySharesItem();
+  item.data.update({
+    ownerAddress: metadata.ownerAddress,
+    ownerNonce: metadata.ownerNonce,
+    publicKey: context.validatorPublicKey,
+    chainId: metadata.chainId,
+    contractAddress: metadata.contractAddress
   });
-  config.ensureValidatorsUniqueness(shares);
-  return shares;
+  item.payload.update({
+    publicKey: context.validatorPublicKey,
+    operatorIds: context.operatorIds.map((id) => Number(id)),
+    sharesData: viem.bytesToHex(snapshot.sharesData)
+  });
+  return item;
 };
-const validateSharesPreRegistration = async (config$1, { keyshares, operatorIds, ownerAddress }) => {
+const entriesFromPayloads = (payloads) => {
+  const entries = payloads.map((payload, index) => {
+    const layout = create.payloadLayout(payload);
+    if (layout === "unknown") throw layoutError(index);
+    const snapshot = layout === "pop" ? create.snapshotPayload(payload) : void 0;
+    if (snapshot) {
+      return { kind: "metadata", item: itemFromSnapshot(snapshot), snapshot };
+    }
+    const item = new create.KeySharesItem();
+    item.payload.update(payload);
+    return { kind: layout === "legacy" ? "legacy" : "bare", item };
+  });
+  config.ensureValidatorsUniqueness(entries.map(({ item }) => item));
+  return entries;
+};
+const entriesFromItems = (items) => items.map((item, index) => {
+  const layout = create.itemLayout(item);
+  if (layout === "legacy" && !create.isPoPKeySharesItem(item)) {
+    return { kind: "legacy", item };
+  }
+  if (layout !== "pop") throw layoutError(index);
+  return { kind: "metadata", item, snapshot: create.preparePoPItem(item).snapshot };
+});
+const isKeySharesItemList = (value) => Array.isArray(value) && value.length > 0 && value.every(config.isKeySharesItem);
+const verifyMetadataEntry = async (config2, snapshot, account, index) => {
+  const { metadata } = snapshot;
+  const chainId = config2.chain?.id;
+  const setter = config2.contractAddresses?.setter;
+  if (chainId !== metadata.chainId || typeof setter !== "string" || setter.toLowerCase() !== metadata.contractAddress.toLowerCase()) {
+    throw new create.KeySharesFileError(
+      `Keyshares entry ${index} was signed for chain ${metadata.chainId} and contract ${metadata.contractAddress}, but this instance registers on chain ${String(chainId)} with contract ${String(setter)}`
+    );
+  }
+  if (!viem.isAddressEqual(metadata.ownerAddress, account)) {
+    throw new create.KeySharesFileError(
+      `Keyshares entry ${index} was signed for owner ${metadata.ownerAddress}, not the registering owner ${account}`
+    );
+  }
+  await create.verifySharePoP(snapshot.sharesData, snapshot.context);
+};
+const validateSharesPreRegistration = async (config$1, args) => {
+  const keyshares = typeof args.keyshares === "string" ? args.keyshares : create.ownedInput(args.keyshares);
+  const operatorIds = create.ownedInput(args.operatorIds);
+  const { ownerAddress } = args;
   const account = ownerAddress ?? config$1.walletClient?.account?.address;
   if (!account) {
     throw new Error(
@@ -6648,14 +7102,12 @@ const validateSharesPreRegistration = async (config$1, { keyshares, operatorIds,
       config.KeysharesValidationErrors.OperatorDoesNotExist
     );
   }
-  const usesPayloads = isKeySharesPayloadList(keyshares);
-  const shares = usesPayloads ? buildKeysharesFromPayloads(keyshares) : await validateKeysharesJSON({
-    account,
-    operators,
-    keyshares
-  });
-  if (usesPayloads) {
-    const shareOperatorIds = config.validateConsistentOperatorIds(shares);
+  let entries;
+  if (isKeySharesPayloadList(keyshares)) {
+    entries = entriesFromPayloads(keyshares);
+    const shareOperatorIds = config.validateConsistentOperatorIds(
+      entries.map(({ item }) => item)
+    );
     const sortedOperatorIds = config.sortNumbers(
       operators.map((operator) => Number(operator.id))
     );
@@ -6664,49 +7116,65 @@ const validateSharesPreRegistration = async (config$1, { keyshares, operatorIds,
         config.KeysharesValidationErrors.ClusterMismatch
       );
     }
+  } else if (config.isKeySharesItem(keyshares) || isKeySharesItemList(keyshares)) {
+    const items = Array.isArray(keyshares) ? [...keyshares] : [keyshares];
+    await checkKeysharesItems({ account, operators, shares: items });
+    entries = entriesFromItems(items);
+  } else {
+    entries = entriesFromItems(
+      await validateKeysharesJSON({ account, operators, keyshares })
+    );
   }
+  for (const [index, entry] of entries.entries()) {
+    if (entry.kind === "metadata") {
+      await verifyMetadataEntry(config$1, entry.snapshot, account, index);
+    }
+  }
+  const notRegistrable = entries.filter((entry) => entry.kind === "legacy").map(({ item }) => ({ item, reason: LEGACY_NOT_REGISTRABLE }));
+  const registrable = entries.filter((entry) => entry.kind !== "legacy");
+  const result = {
+    available: [],
+    registered: [],
+    incorrect: [],
+    /** Structurally accepted bare PoP entries, also listed in `available`. */
+    unverified: [],
+    notRegistrable
+  };
+  if (!registrable.length) return result;
   const statuses = await Promise.all(
-    shares.map((share) => {
-      return config$1.api.getValidator({ id: share.data.publicKey }).then(
-        ({ validator }) => [share, Boolean(validator)]
-      );
+    registrable.map((entry) => {
+      return config$1.api.getValidator({ id: entry.item.data.publicKey }).then(({ validator }) => [entry, Boolean(validator)]);
     })
   );
-  if (statuses.every(([, isRegistered]) => isRegistered)) {
+  if (!notRegistrable.length && statuses.every(([, isRegistered]) => isRegistered)) {
     throw new Error("All validators are already registered");
   }
-  const shouldValidateNonce = shares.every(
-    (share) => typeof share.data.ownerNonce === "number"
+  const needsNonce = statuses.some(
+    ([entry, isRegistered]) => entry.kind === "metadata" && !isRegistered
   );
-  const nonce = shouldValidateNonce ? await config$1.api.getOwnerNonce({ owner: account }).then(({ nonce: nonce2 }) => {
+  const nonce = needsNonce ? await config$1.api.getOwnerNonce({ owner: account }).then(({ nonce: nonce2 }) => {
     if (typeof nonce2 !== "number") {
       throw new Error("Failed to get owner nonce");
     }
     return nonce2;
   }) : null;
   let i = 0;
-  const sharesWithStatuses = statuses.reduce(
-    (acc, [share, isRegistered]) => {
-      if (isRegistered) {
-        acc.registered.push(share);
-      } else {
-        if (!shouldValidateNonce) {
-          acc.available.push(share);
-          return acc;
-        }
-        const validNonce = nonce + i === share.data.ownerNonce;
-        if (validNonce) i++;
-        if (validNonce) {
-          acc.available.push(share);
-        } else {
-          acc.incorrect.push(share);
-        }
-      }
-      return acc;
-    },
-    { available: [], registered: [], incorrect: [] }
-  );
+  for (const [entry, isRegistered] of statuses) {
+    if (isRegistered) {
+      result.registered.push(entry.item);
+    } else if (entry.kind === "bare") {
+      result.available.push(entry.item);
+      result.unverified.push(entry.item);
+    } else if (entry.kind === "metadata" && nonce + i === entry.snapshot.metadata.ownerNonce) {
+      i++;
+      result.available.push(entry.item);
+    } else {
+      result.incorrect.push(entry.item);
+    }
+  }
+  const sharesWithStatuses = result;
   if (!sharesWithStatuses.available.length) {
+    if (notRegistrable.length) return result;
     throw new Error(
       `No available keyshares to register. ${sharesWithStatuses.incorrect.length} keyshares have incorrect nonce and ${sharesWithStatuses.registered.length} are already registered`
     );
@@ -6726,23 +7194,31 @@ const validateSharesPreRegistration = async (config$1, { keyshares, operatorIds,
   }
   return sharesWithStatuses;
 };
-const validateKeysharesJSON = async ({
+const checkKeysharesItems = async ({
   account,
   operators,
-  keyshares
+  shares
 }) => {
-  const shares = (await KeyShares.KeyShares.fromJson(keyshares)).list();
   config.ensureNoKeysharesErrors(shares);
   config.ensureValidatorsUniqueness(shares);
   config.validateConsistentOperatorPublicKeys(shares, operators);
   await Promise.all(
-    shares.map(
-      (share) => share.validateSingleShares(share.payload.sharesData, {
+    shares.map(async (share, index) => {
+      if (create.isPoPKeySharesItem(share)) {
+        const { metadata } = create.preparePoPItem(share).snapshot;
+        if (!viem.isAddressEqual(metadata.ownerAddress, account)) {
+          throw new create.KeySharesFileError(
+            `Keyshares entry ${index} was signed for owner ${metadata.ownerAddress}, not the registering owner ${account}`
+          );
+        }
+        return;
+      }
+      return share.validateSingleShares(share.payload.sharesData, {
         ownerAddress: account,
         ownerNonce: share.data.ownerNonce || 0,
         publicKey: share.data.publicKey || ""
-      })
-    )
+      });
+    })
   );
   const shareOperatorIds = config.validateConsistentOperatorIds(shares);
   const operatorIds = config.sortNumbers(
@@ -6753,52 +7229,76 @@ const validateKeysharesJSON = async ({
       config.KeysharesValidationErrors.ClusterMismatch
     );
   }
+};
+const validateKeysharesJSON = async ({
+  account,
+  operators,
+  keyshares
+}) => {
+  const ownedOperators = create.ownedInput(operators);
+  const shares = (await create.KeyShares.fromJson(keyshares)).list();
+  await checkKeysharesItems({ account, operators: ownedOperators, shares });
   return shares;
 };
-const ssvKeys = new KeyShares.SSVKeys();
-const createAndEncryptShares = async (privateKey, operators) => {
-  const threshold = await ssvKeys.createThreshold(privateKey, operators);
-  const encryptedShares = await ssvKeys.encryptShares(
-    operators,
-    threshold.shares
+const generateKeyShares = async (config2, args) => {
+  const network = create.resolveShareNetworkByInstance(
+    config2?.chain?.id,
+    config2?.contractAddresses?.setter
   );
-  return {
-    threshold,
-    encryptedShares
-  };
-};
-const generateKeyShares = async (args) => {
-  const keystores = Array.isArray(args.keystore) ? args.keystore : [args.keystore];
-  const shares = [];
-  for (let i = 0; i < keystores.length; i++) {
-    const keystore = keystores[i];
-    const extracted = await ssvKeys.extractKeys(
-      keystore,
-      args.keystorePassword
-    );
-    const operators = args.operatorKeys.map((key, index) => ({
-      id: args.operatorIds[index],
-      operatorKey: key
-    }));
-    const { threshold, encryptedShares } = await createAndEncryptShares(
-      extracted.privateKey,
-      operators
-    );
-    const payload = await new KeyShares.KeySharesItem().buildPayload(
-      {
-        publicKey: threshold.publicKey,
-        operators,
-        encryptedShares
-      },
-      {
-        ownerAddress: args.ownerAddress,
-        ownerNonce: args.nonce + i,
-        privateKey: extracted.privateKey
-      }
-    );
-    shares.push(payload);
+  if (typeof args !== "object" || args === null) {
+    throw new create.ShareCreationError("arguments", "expected one argument object");
   }
-  return shares;
+  const keystores = Array.isArray(args.keystore) ? [...args.keystore] : [args.keystore];
+  const { operatorKeys, operatorIds, ownerAddress, nonce } = args;
+  if (!Array.isArray(operatorKeys) || !Array.isArray(operatorIds) || operatorKeys.length !== operatorIds.length) {
+    throw new create.ShareCreationError(
+      "operators",
+      "operatorKeys and operatorIds must be arrays of the same length"
+    );
+  }
+  if (typeof nonce !== "number" || !Number.isSafeInteger(nonce) || nonce < 0 || !Number.isSafeInteger(nonce + keystores.length - 1)) {
+    throw new create.ShareCreationError(
+      "nonce",
+      "owner nonce must be a nonnegative safe integer for every keystore"
+    );
+  }
+  const operators = operatorKeys.map((operatorKey, index) => ({
+    id: operatorIds[index],
+    operatorKey
+  }));
+  const ssvKeys2 = new create.SSVKeys();
+  const payloads = [];
+  for (let i = 0; i < keystores.length; i++) {
+    let validatorSecretKey;
+    try {
+      ({ privateKey: validatorSecretKey } = await ssvKeys2.extractKeys(
+        keystores[i],
+        args.keystorePassword
+      ));
+    } catch (error) {
+      const reason = error instanceof create.EthereumWalletError || error instanceof create.KeyStorePasswordError ? error.message : "not a valid keystore";
+      throw new create.ShareCreationError(
+        "keystore",
+        `keystore ${i} could not be decrypted: ${reason}`
+      );
+    }
+    const item = await create.createSharesFor(network, {
+      validatorSecretKey,
+      operators,
+      ownerAddress,
+      nonce: nonce + i,
+      network: network.name
+    });
+    const payload = item.payload;
+    payload.registration = {
+      ownerAddress: item.data.ownerAddress,
+      ownerNonce: nonce + i,
+      chainId: network.chainId,
+      contractAddress: network.contractAddress
+    };
+    payloads.push(payload);
+  }
+  return payloads;
 };
 const getOperatorCapacity = async (config2, operatorId) => {
   const [operator, limit] = await Promise.all([
@@ -6822,7 +7322,7 @@ const toWebappOperatorKey = (operatorKey) => {
   }
   return Buffer.from(operatorKey, "utf-8").toString("base64");
 };
-const buildOperatorMap = async (config2, shares, providedOperators) => {
+const buildOperatorMap = async (config2, payloadOperatorIds, providedOperators) => {
   if (providedOperators) {
     return new Map(
       providedOperators.map((operator) => [
@@ -6834,13 +7334,10 @@ const buildOperatorMap = async (config2, shares, providedOperators) => {
       ])
     );
   }
-  const payloadShares = shares.filter(isPayloadOnlyShare);
-  if (!payloadShares.length) {
+  if (!payloadOperatorIds.length) {
     return /* @__PURE__ */ new Map();
   }
-  const uniqueOperatorIds = [
-    ...new Set(payloadShares.flatMap((share) => share.operatorIds))
-  ];
+  const uniqueOperatorIds = [...new Set(payloadOperatorIds.flat())];
   const { operators } = await config2.api.getOperators({
     operatorIds: uniqueOperatorIds.map(String)
   });
@@ -6859,41 +7356,76 @@ const buildOperatorMap = async (config2, shares, providedOperators) => {
     ])
   );
 };
-const normalizeKeySharesItem = async (share, index, args, operatorMap) => {
-  if (config.isKeySharesItem(share)) {
-    return JSON.parse(share.toJson());
-  }
-  if (isKeySharesFileShare(share)) {
-    return share;
+const legacyRefusal = (index) => new create.KeySharesFileError(
+  `writeKeysharesFile: keyshares item ${index} is in the legacy layout; ${create.LEGACY_WRITE_REFUSAL}`
+);
+const checkWriterContext = (snapshot, index, args) => {
+  const problem = create.writerContextProblem(
+    snapshot.metadata,
+    index,
+    args.ownerAddress,
+    args.nonce
+  );
+  if (problem) throw new create.KeySharesFileError(`writeKeysharesFile: ${problem}`);
+};
+const prepareShare = (config$1, share, index, args) => {
+  if (config.isKeySharesItem(share) || isKeySharesFileShare(share)) {
+    const layout2 = create.payloadLayout(share.payload);
+    if (layout2 === "legacy") throw legacyRefusal(index);
+    const { snapshot: snapshot2, fileItem } = create.preparePoPItem(share);
+    checkWriterContext(snapshot2, index, args);
+    return { snapshot: snapshot2, fileItem };
   }
   if (!isPayloadOnlyShare(share)) {
     throw new Error(
       "writeKeysharesFile received an unsupported keyshares shape."
     );
   }
+  const layout = create.payloadLayout(share);
+  if (layout === "legacy") throw legacyRefusal(index);
+  if (layout !== "pop") {
+    throw new create.KeySharesFileError(
+      `writeKeysharesFile: keyshares item ${index} shares data fit neither layout for its operator count`
+    );
+  }
+  const recorded = create.snapshotPayload(share);
+  if (recorded) {
+    checkWriterContext(recorded, index, args);
+    return { snapshot: recorded };
+  }
   if (!args.ownerAddress || typeof args.nonce !== "number") {
     throw new Error(
       "writeKeysharesFile requires ownerAddress and nonce when shares contain payload-only keyshares."
     );
   }
-  const operators = share.operatorIds.map((operatorId) => {
-    const operator = operatorMap.get(operatorId);
+  const network = create.resolveShareNetworkByInstance(
+    config$1?.chain?.id,
+    config$1?.contractAddresses?.setter
+  );
+  const snapshot = create.snapshotPayload({
+    sharesData: share.sharesData,
+    publicKey: share.publicKey,
+    operatorIds: share.operatorIds,
+    registration: {
+      ownerAddress: args.ownerAddress,
+      ownerNonce: args.nonce + index,
+      chainId: network.chainId,
+      contractAddress: network.contractAddress
+    }
+  });
+  return { snapshot };
+};
+const payloadFileItem = (snapshot, operatorMap) => {
+  const operators = snapshot.context.operatorIds.map((operatorId) => {
+    const operator = operatorMap.get(Number(operatorId));
     if (!operator) {
       throw new Error(
         `writeKeysharesFile could not resolve operator ${operatorId} for the webapp keyshares format.`
       );
     }
-    return operator;
+    return { id: Number(operatorId), operatorKey: operator.operatorKey };
   });
-  return {
-    data: {
-      ownerAddress: args.ownerAddress,
-      ownerNonce: args.nonce + index,
-      publicKey: share.publicKey,
-      operators
-    },
-    payload: share
-  };
+  return create.fileItemOf(snapshot, operators);
 };
 const getParentDirectory = (filePath) => {
   const normalizedPath = filePath.replace(/\\/g, "/");
@@ -6913,14 +7445,24 @@ const writeKeysharesFile = async (config2, args) => {
       "writeKeysharesFile requires at least one keyshares item to write a file."
     );
   }
-  const operatorMap = await buildOperatorMap(config2, shares, args.operators);
-  const normalizedShares = await Promise.all(
-    shares.map(
-      (share, index) => normalizeKeySharesItem(share, index, args, operatorMap)
-    )
+  const prepared = shares.map(
+    (share, index) => prepareShare(config2, share, index, args)
+  );
+  const providedOperators = args.operators === void 0 ? void 0 : create.ownedInput(args.operators);
+  const payloadOperatorIds = prepared.filter(({ fileItem }) => fileItem === void 0).map(({ snapshot }) => snapshot.context.operatorIds.map(Number));
+  for (const { snapshot } of prepared) {
+    await create.verifySharePoP(snapshot.sharesData, snapshot.context);
+  }
+  const operatorMap = await buildOperatorMap(
+    config2,
+    payloadOperatorIds,
+    providedOperators
+  );
+  const normalizedShares = prepared.map(
+    ({ snapshot, fileItem }) => fileItem ?? payloadFileItem(snapshot, operatorMap)
   );
   const keySharesFile = {
-    version: "v1.1.0",
+    version: create.POP_FILE_VERSION,
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
     shares: normalizedShares
   };
@@ -6977,7 +7519,7 @@ const calcDepositFromRunway = async (config$1, { clusterId, runway }) => {
   return residualBalance + liquidationCollateral;
 };
 const createUtils = (config2) => ({
-  generateKeyShares,
+  generateKeyShares: generateKeyShares.bind(null, config2),
   writeKeysharesFile: writeKeysharesFile.bind(null, config2),
   validateKeysharesJSON,
   validateSharesPreRegistration: validateSharesPreRegistration.bind(
@@ -7073,12 +7615,13 @@ exports.paid_graph_endpoints = config.paid_graph_endpoints;
 exports.registerValidatorsByClusterSizeLimits = config.registerValidatorsByClusterSizeLimits;
 exports.rest_endpoints = config.rest_endpoints;
 exports.waitForBeaconValidatorActivation = config.waitForBeaconValidatorActivation;
-exports.KeyShares = KeyShares.KeyShares;
-exports.KeySharesItem = KeyShares.KeySharesItem;
-exports.OperatorPublicKeyError = KeyShares.OperatorPublicKeyError;
-exports.OperatorsCountsMismatchError = KeyShares.OperatorsCountsMismatchError;
-exports.SSVKeys = KeyShares.SSVKeys;
-exports.SSVKeysException = KeyShares.SSVKeysException;
+exports.KeyShares = create.KeyShares;
+exports.KeySharesItem = create.KeySharesItem;
+exports.OperatorPublicKeyError = create.OperatorPublicKeyError;
+exports.OperatorsCountsMismatchError = create.OperatorsCountsMismatchError;
+exports.SSVKeys = create.SSVKeys;
+exports.SSVKeysException = create.SSVKeysException;
+exports.createShares = create.createShares;
 exports.SSVSDK = SSVSDK;
 exports.createBeaconAPI = createBeaconAPI;
 exports.createClusterManager = createClusterManager;

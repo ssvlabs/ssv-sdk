@@ -1,4 +1,5 @@
-import { IOperator, IShares, ISharesKeyPairs, IEncryptShare } from './interfaces';
+import { IKeySharesFromSignatureData, SharesPoPContext } from './KeyShares/KeySharesItem';
+import { SharePoPStep } from './share-pop/errors';
 export interface ExtractedKeys {
     privateKey: string;
     publicKey: string;
@@ -11,16 +12,41 @@ interface ISharesValidation {
     ownerAddress: string;
     ownerNonce: number;
     blockNumber: number;
+    /**
+     * Required to verify PoP layout shares, ignored for the legacy layout:
+     * operator IDs in payload order (as many as `operatorsCount`) and the
+     * network name.
+     */
+    pop?: IKeySharesFromSignatureData['pop'];
 }
 /**
- * SSVKeys class provides high-level methods to easily work with entire flow:
+ * Post-registration validation of one payload. The legacy layout keeps its
+ * existing checks and result. The PoP layout gets the full ordered check
+ * against the context `popContext` returns (called only for PoP shares, so
+ * the legacy layout never depends on it); a failure adds the failed step and,
+ * where one applies, the operator ID. Not exported from the package.
+ */
+export declare const validateRegisteredShares: ({ shares, operatorsCount, validatorPublicKey, isAccountExists, ownerAddress, ownerNonce, blockNumber, }: Omit<ISharesValidation, "pop">, popContext: () => SharesPoPContext) => Promise<{
+    operatorId?: bigint | undefined;
+    failedStep?: SharePoPStep | undefined;
+    isValid: boolean;
+    isSharesValid: boolean;
+    sharesPublicKeys: string[] | undefined;
+    encryptedKeys: string[] | undefined;
+    memo: {
+        message: string;
+        error: string;
+        data: string;
+        blockNumber: number;
+    }[];
+}>;
+/**
+ * SSVKeys class provides high-level methods to work with keys:
  *  - getting private key from keystore file using password
- *  - creating shares threshold
- *  - creating final shares
- *  - building final payload which is ready to be used in web3 transaction
+ *  - validating registered shares
+ * Shares are created with `createShares` (PoP layout only).
  */
 export declare class SSVKeys {
-    protected threshold: ISharesKeyPairs | undefined;
     /**
      * Extract private key from keystore data using keystore password.
      * Generally can be used in browsers when the keystore data has been provided by browser.
@@ -28,29 +54,9 @@ export declare class SSVKeys {
      * @param password
      */
     extractKeys(data: string, password: string): Promise<ExtractedKeys>;
-    /**
-     * Build threshold using private key and list of operators.
-     * @param privateKey
-     * @param operators
-     */
-    createThreshold(privateKey: string, operators: IOperator[]): Promise<ISharesKeyPairs>;
-    /**
-     * Encrypt operators shares using operators list (id, publicKey).
-     * @param operators
-     * @param shares
-     */
-    encryptShares(operators: IOperator[], shares: IShares[]): Promise<IEncryptShare[]>;
-    /**
-     * Build shares from private key, operators list
-     * @param privateKey
-     * @param operators
-     */
-    buildShares(privateKey: string, operators: IOperator[]): Promise<IEncryptShare[]>;
-    /**
-     * Getting threshold if it has been created before.
-     */
-    getThreshold(): ISharesKeyPairs | undefined;
-    validateSharesPostRegistration({ shares, operatorsCount, validatorPublicKey, isAccountExists, ownerAddress, ownerNonce, blockNumber, }: ISharesValidation): Promise<{
+    validateSharesPostRegistration(args: ISharesValidation): Promise<{
+        operatorId?: bigint | undefined;
+        failedStep?: SharePoPStep | undefined;
         isValid: boolean;
         isSharesValid: boolean;
         sharesPublicKeys: string[] | undefined;

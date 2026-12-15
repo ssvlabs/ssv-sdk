@@ -9,12 +9,10 @@ export declare class ThresholdInvalidOperatorIdError extends SSVKeysException {
     constructor(operator: any, message: string);
 }
 /**
- * Building threshold for list of operator IDs
+ * Splits a validator secret key into shares for a list of operator IDs, each
+ * evaluated at the exact ID. Every call works on its own state.
  */
 declare class Threshold {
-    protected publicKey: any;
-    protected privateKey: any;
-    protected shares: Array<any>;
     static get DEFAULT_THRESHOLD_NUMBER(): number;
     /**
      * Receives list of operators IDs.
@@ -23,6 +21,6 @@ declare class Threshold {
      * If F calculated from this formula is not integer number - it will raise exception.
      * Generate keys and return promise
      */
-    create(privateKeyString: string, operatorIds: number[]): Promise<ISharesKeyPairs>;
+    create(privateKeyString: string, operatorIds: ReadonlyArray<number | bigint>): Promise<ISharesKeyPairs>;
 }
 export default Threshold;

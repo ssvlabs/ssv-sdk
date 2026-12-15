@@ -18,7 +18,9 @@ export declare class KeyShares {
      */
     validate(): any;
     /**
-     * Converts the KeyShares instance to a JSON string.
+     * Converts the KeyShares instance to a `v2.0.0` JSON string. Every item must
+     * be a PoP item whose current contents equal a successful full
+     * verification; legacy, mixed, unknown and empty collections are refused.
      * @returns The JSON string representation of the KeyShares instance.
      */
     toJson(): string;
