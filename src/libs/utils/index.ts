@@ -10,7 +10,9 @@ import { writeKeysharesFile } from '@/libs/utils/methods/write-keyshares-file';
 import type { RemoveConfigArg } from '@/types/methods';
 
 export const createUtils = (config: ConfigReturnType) => ({
-  generateKeyShares,
+  generateKeyShares: generateKeyShares.bind(null, config) as RemoveConfigArg<
+    typeof generateKeyShares
+  >,
   writeKeysharesFile: writeKeysharesFile.bind(null, config) as RemoveConfigArg<
     typeof writeKeysharesFile
   >,

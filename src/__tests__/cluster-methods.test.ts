@@ -29,11 +29,9 @@ vi.mock('@/utils', () => ({
   isKeySharesItem: vi.fn().mockReturnValue(false),
 }));
 
-vi.mock('../config', () => ({
-  registerValidatorsByClusterSizeLimits: {
-    4: 10,
-  },
-}));
+// Migrated for PoP: the mocked cap of 10 is removed so registration uses the
+// actual limits table (65 for four operators). The four cap boundaries are in
+// pop-registration.test.ts.
 
 vi.mock('ssv-keys', () => ({
   SSVKeys: vi.fn().mockImplementation(() => ({
@@ -45,7 +43,8 @@ vi.mock('ssv-keys', () => ({
 
 // Mock data
 const mockPublicKey = '0x123' as Hex;
-const mockSharesData = '0x456' as Hex;
+// `mockSharesData` ('0x456') was used only by the registration tests; it is
+// replaced by `registrationSharesData` below.
 const mockOperatorIds = [1, 2, 3, 4];
 const mockOperatorIdsBigInt = mockOperatorIds.map(BigInt);
 const mockClusterId = '0x789' as Hex;
@@ -66,11 +65,21 @@ const mockClusterFromApi = {
   },
 };
 
+// Migrated for PoP: registration is scoped to a supported pair (Hoodi chain ID
+// and setter) with valid-width, distinct validator keys and bare payloads of
+// the PoP length for four operators (96 + 400 * 4 bytes).
+// Bare payloads get structural checks only, so the exact arguments, value and
+// count assertions are unchanged. Other tests keep the original fixtures.
+const registrationPublicKey = `0x${'a1'.repeat(48)}` as Hex;
+const registrationSharesData = `0x${'b2'.repeat(96 + 400 * 4)}` as Hex;
+const registrationSecondPublicKey = `0x${'c3'.repeat(48)}` as Hex;
+const registrationSecondSharesData = `0x${'d4'.repeat(96 + 400 * 4)}` as Hex;
+
 // Create mock keyshares payload
 const mockKeysharePayload = {
   operatorIds: mockOperatorIds,
-  publicKey: mockPublicKey,
-  sharesData: mockSharesData,
+  publicKey: registrationPublicKey,
+  sharesData: registrationSharesData,
 } as KeySharesPayload;
 
 const mockPublicClient = {
@@ -118,13 +127,22 @@ const mockConfig = {
   },
 } as unknown as ConfigReturnType;
 
+// Registration instance: the Hoodi pair of the share network table.
+const registrationConfig = {
+  ...mockConfig,
+  chain: { id: 560048 },
+  contractAddresses: {
+    setter: '0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2' as Hex,
+  },
+} as unknown as ConfigReturnType;
+
 describe('Cluster Methods', () => {
   describe('registerValidators', () => {
     it('should register a single validator', async () => {
       const { registerValidators } =
         await import('../libs/cluster/methods/register-validators');
 
-      const result = await registerValidators(mockConfig, {
+      const result = await registerValidators(registrationConfig, {
         args: {
           keyshares: [mockKeysharePayload],
           depositAmount: 1000n,
@@ -140,8 +158,8 @@ describe('Cluster Methods', () => {
           args: {
             cluster: mockCluster,
             operatorIds: mockOperatorIdsBigInt,
-            publicKey: mockPublicKey,
-            sharesData: mockSharesData,
+            publicKey: registrationPublicKey,
+            sharesData: registrationSharesData,
           },
         }),
       );
@@ -155,12 +173,12 @@ describe('Cluster Methods', () => {
         mockKeysharePayload,
         {
           ...mockKeysharePayload,
-          publicKey: '0x789' as Hex,
-          sharesData: '0x789' as Hex,
+          publicKey: registrationSecondPublicKey,
+          sharesData: registrationSecondSharesData,
         } as KeySharesPayload,
       ];
 
-      const result = await registerValidators(mockConfig, {
+      const result = await registerValidators(registrationConfig, {
         args: {
           keyshares: mockKeyshares,
           depositAmount: 1000n,
@@ -193,7 +211,7 @@ describe('Cluster Methods', () => {
       } as KeySharesPayload;
 
       await expect(
-        registerValidators(mockConfig, {
+        registerValidators(registrationConfig, {
           args: {
             keyshares: [invalidKeyshare],
             depositAmount: 1000n,
@@ -206,18 +224,18 @@ describe('Cluster Methods', () => {
       const { registerValidators } =
         await import('../libs/cluster/methods/register-validators');
 
-      // Create 11 keyshares (limit is 10)
-      const mockKeyshares = Array(11).fill(mockKeysharePayload);
+      // Create 66 keyshares (limit is 65 for four operators)
+      const mockKeyshares = Array(66).fill(mockKeysharePayload);
 
       await expect(
-        registerValidators(mockConfig, {
+        registerValidators(registrationConfig, {
           args: {
             keyshares: mockKeyshares,
             depositAmount: 1000n,
           },
         }),
       ).rejects.toThrow(
-        "You can't register more than 10 validators in a single transaction",
+        "You can't register more than 65 validators in a single transaction",
       );
     });
 
@@ -232,7 +250,7 @@ describe('Cluster Methods', () => {
         }
       ).getTransactionData = getTransactionData;
 
-      await registerValidatorsRawData(mockConfig, {
+      await registerValidatorsRawData(registrationConfig, {
         args: {
           keyshares: [mockKeysharePayload],
           ownerAddress: mockClusterOwnerAddress,

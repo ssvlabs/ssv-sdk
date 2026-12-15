@@ -12,6 +12,16 @@
 
 > **⚠️ Development Notice**: This SDK is currently under active development and testing. It is not recommended for production use at this time. For updates and documentation, please refer to our [official documentation](https://docs.ssv.network).
 
+> **Pre-release `2.0.0-hoodi.0`: share proof of possession.** This version produces the share proof-of-possession (PoP) layout for `sharesData`, in which every share carries a proof signed by its share key. SSV nodes reject this layout before the network's fork, so for nodes before the fork use version `1.1.1`, which produces the previous layout. This pre-release supports Hoodi and Hoodi stage only; mainnet share creation and registration are refused with a message that names `1.1.1`. It is published under the npm tag `hoodi` and is installed on purpose:
+>
+> ```bash
+> npm i @ssv-labs/ssv-sdk@hoodi
+> ```
+>
+> A plain install and every version range keep resolving to `1.1.1`.
+>
+> The calls that built the previous layout are removed: `SSVKeys.createThreshold`, `SSVKeys.encryptShares`, `SSVKeys.buildShares`, `SSVKeys.getThreshold` and `KeySharesItem.buildPayload`. Use `createShares` in their place (see [Create shares](#create-shares)).
+
 ## Overview
 
 The SSV SDK is a TypeScript library for interacting with the SSV network, enabling distributed validator operations on Ethereum.
@@ -27,6 +37,8 @@ The SDK consists of five main modules:
 - **Utils**: Helper functions for keyshare validation, share generation, and other utilities
 
 ## Installation
+
+The commands below install the current release (`1.1.1`). For the Hoodi pre-release with share proofs of possession, install the `hoodi` tag instead, for example `npm i @ssv-labs/ssv-sdk@hoodi`.
 
 ```bash
 # Using npm
@@ -145,6 +157,55 @@ await sdk.clusters.deposit({
 ```
 
 > Note: The current `sdk.clusters.deposit` path is payable and does not perform ERC-20 allowance checks or `approve` calls.
+
+### Create shares
+
+In `2.0.0-hoodi.0`, shares are created in the PoP layout only, for Hoodi (`'hoodi'`) or Hoodi stage (`'hoodi-stage'`). `createShares` splits the validator key, encrypts each share for its operator, signs the registration and every share proof, verifies the result and returns a `KeySharesItem`:
+
+```typescript
+import { createShares } from '@ssv-labs/ssv-sdk/keys';
+
+const item = await createShares({
+  validatorSecretKey: '0x...', // the validator's BLS secret key
+  operators: [
+    { id: 220, operatorKey: '...' }, // base64 operator public key, as registered
+    // ... 4, 7, 10 or 13 operators, in any order
+  ],
+  ownerAddress: 'your_wallet_address', // the account that registers the validator
+  nonce, // the owner's current registration nonce
+  network: 'hoodi',
+});
+
+// item.payload: { publicKey, operatorIds, sharesData }, operator IDs ascending
+// item.data: also records ownerAddress, ownerNonce, chainId and contractAddress
+```
+
+`sdk.utils.generateKeyShares` keeps its arguments and creates the same layout from keystores, for the network of the SDK instance. Each returned payload also carries `registration` with the owner, nonce, chain ID and contract it was signed for:
+
+```typescript
+const shares = await sdk.utils.generateKeyShares({
+  keystore, // one keystore JSON string, or an array of them
+  keystorePassword,
+  operatorKeys, // base64 operator public keys
+  operatorIds, // in the same order as operatorKeys
+  ownerAddress: 'your_wallet_address',
+  nonce, // keystore i is signed for nonce + i
+});
+```
+
+Shares are signed for one owner, one nonce and one network, so register them from that owner, in nonce order, on that network. Registration checks every batch before sending it and refuses keyshares in the previous layout; use `1.1.1` to register those. Per transaction, a batch holds at most 65, 40, 28 or 20 validators for 4, 7, 10 or 13 operators.
+
+Register the item returned by `createShares`, or the payloads returned by `generateKeyShares`, not `item.payload` on its own. A payload without the owner, nonce and network it was signed for gets layout checks only: its proofs are not verified before it is sent.
+
+#### Migrating from 1.x
+
+| Removed in 2.0.0                                                          | Use instead                                               |
+| ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `SSVKeys.createThreshold`, `SSVKeys.encryptShares`, `SSVKeys.buildShares` | `createShares` from `@ssv-labs/ssv-sdk/keys`              |
+| `SSVKeys.getThreshold`                                                    | none: share secrets are never returned or stored          |
+| `KeySharesItem.buildPayload`                                              | `createShares`, which returns the complete signed payload |
+
+Keyshares files are written as `v2.0.0`; files at `v1.1.0` and `v1.2.0` stay readable. `KeySharesItem.validateSingleShares` and `SSVKeys.validateSharesPostRegistration` take an optional `pop: { operatorIds, network }` context, which PoP shares need.
 
 ### Register Validators
 

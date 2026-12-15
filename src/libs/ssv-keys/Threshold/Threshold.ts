@@ -1,9 +1,9 @@
-import bls from '@/libs/ssv-keys/BLS';
+import bls, { ensureBls } from '@/libs/ssv-keys/BLS';
 import { SSVKeysException } from '@/libs/ssv-keys/exceptions/base';
 import { PrivateKeyFormatError } from '@/libs/ssv-keys/exceptions/keystore';
 import type { ISharesKeyPairs } from '@/libs/ssv-keys/interfaces';
 import { isOperatorsLengthValid } from '@/libs/ssv-keys/validators';
-import type { SecretKeyType } from 'bls-eth-wasm';
+import type { PublicKeyType, SecretKeyType } from 'bls-eth-wasm';
 
 export class ThresholdInvalidOperatorsLengthError extends SSVKeysException {
   public operators: number[];
@@ -24,13 +24,10 @@ export class ThresholdInvalidOperatorIdError extends SSVKeysException {
 }
 
 /**
- * Building threshold for list of operator IDs
+ * Splits a validator secret key into shares for a list of operator IDs, each
+ * evaluated at the exact ID. Every call works on its own state.
  */
 class Threshold {
-  protected publicKey: any;
-  protected privateKey: any;
-  protected shares: Array<any> = [];
-
   static get DEFAULT_THRESHOLD_NUMBER(): number {
     return 3;
   }
@@ -44,17 +41,25 @@ class Threshold {
    */
   async create(
     privateKeyString: string,
-    operatorIds: number[],
+    operatorIds: ReadonlyArray<number | bigint>,
   ): Promise<ISharesKeyPairs> {
-    if (!privateKeyString.startsWith('0x')) {
+    if (
+      typeof privateKeyString !== 'string' ||
+      !privateKeyString.startsWith('0x')
+    ) {
+      // The key itself is never attached to the error.
       throw new PrivateKeyFormatError(
-        privateKeyString,
+        undefined,
         'The private key must be provided in the 0x format.',
       );
     }
-    // Validation
-    operatorIds.map((operatorId) => {
-      if (!Number.isInteger(operatorId)) {
+    // Validation: integer IDs, kept exact (no 32-bit truncation).
+    operatorIds.forEach((operatorId) => {
+      const valid =
+        typeof operatorId === 'bigint'
+          ? operatorId > 0n
+          : Number.isSafeInteger(operatorId) && operatorId > 0;
+      if (!valid) {
         throw new ThresholdInvalidOperatorIdError(
           operatorId,
           `Operator must be integer. Got: ${operatorId}`,
@@ -64,25 +69,24 @@ class Threshold {
 
     if (!isOperatorsLengthValid(operatorIds.length)) {
       throw new ThresholdInvalidOperatorsLengthError(
-        operatorIds,
+        operatorIds.map((id) => Number(id)),
         'Invalid operators amount. Enter an 3f+1 compatible amount of operator ids.',
       );
     }
 
-    const msk = [];
-    const mpk = [];
+    await ensureBls();
 
-    if (!bls.deserializeHexStrToSecretKey) {
-      await bls.init(bls.BLS12_381);
-    }
+    const msk: SecretKeyType[] = [];
+    const mpk: PublicKeyType[] = [];
+
     // Master key Polynomial
-    this.privateKey = bls.deserializeHexStrToSecretKey(
+    const privateKey = bls.deserializeHexStrToSecretKey(
       privateKeyString.replace('0x', ''),
     );
-    this.publicKey = this.privateKey.getPublicKey();
+    const publicKey = privateKey.getPublicKey();
 
-    msk.push(this.privateKey);
-    mpk.push(this.publicKey);
+    msk.push(privateKey);
+    mpk.push(publicKey);
 
     const F = (operatorIds.length - 1) / 3;
     // Construct poly
@@ -94,30 +98,28 @@ class Threshold {
       mpk.push(pk);
     }
 
-    // Evaluate shares - starting from 1 because 0 is master key
-    for (const operatorId of operatorIds) {
+    // Evaluate shares at the exact operator IDs (0 is the master key)
+    const shares = operatorIds.map((operatorId) => {
       const id = new bls.Id();
-      id.setInt(operatorId);
+      id.setStr(BigInt(operatorId).toString(10));
       const shareSecretKey = new bls.SecretKey();
       shareSecretKey.share(msk, id);
 
       const sharePublicKey = new bls.PublicKey();
       sharePublicKey.share(mpk, id);
 
-      this.shares.push({
+      return {
         privateKey: `0x${shareSecretKey.serializeToHexStr()}`,
         publicKey: `0x${sharePublicKey.serializeToHexStr()}`,
         id,
-      });
-    }
+      };
+    });
 
-    const response: ISharesKeyPairs = {
-      privateKey: `0x${this.privateKey.serializeToHexStr()}`,
-      publicKey: `0x${this.publicKey.serializeToHexStr()}`,
-      shares: this.shares,
+    return {
+      privateKey: `0x${privateKey.serializeToHexStr()}`,
+      publicKey: `0x${publicKey.serializeToHexStr()}`,
+      shares,
     };
-
-    return response;
   }
 }
 

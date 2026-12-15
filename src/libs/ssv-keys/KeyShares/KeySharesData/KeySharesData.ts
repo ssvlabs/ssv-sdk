@@ -41,6 +41,15 @@ export class KeySharesData implements IKeySharesData {
   @OpeatorsListValidator()
   public operators?: OperatorData[] | null = null;
 
+  /**
+   * Registration domain of a PoP item: chain ID (positive safe integer)
+   * and the SSVNetwork setter (EIP-55). Declared without an initializer so
+   * that items without them (legacy files) keep their exact shape.
+   */
+  declare public chainId?: number | null;
+
+  declare public contractAddress?: string | null;
+
   update(data: IKeySharesPartialData) {
     if (data.ownerAddress) {
       this.ownerAddress = data.ownerAddress;
@@ -53,6 +62,14 @@ export class KeySharesData implements IKeySharesData {
     }
     if (data.operators) {
       this.operators = operatorSortedList(data.operators);
+    }
+    // Domain fields: presence is copied whatever the value, so a source
+    // that supplies one with no valid value stays fail-closed for readers.
+    if (Object.prototype.hasOwnProperty.call(data, 'chainId')) {
+      this.chainId = data.chainId;
+    }
+    if (Object.prototype.hasOwnProperty.call(data, 'contractAddress')) {
+      this.contractAddress = data.contractAddress;
     }
   }
 

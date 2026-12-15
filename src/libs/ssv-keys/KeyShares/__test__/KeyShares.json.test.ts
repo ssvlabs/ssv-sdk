@@ -14,6 +14,29 @@ import mockKeySharesItemWithWrongOperatorId from './mock-key-shares/item-with-wr
 import mockKeySharesInvalidStruct from './mock-key-shares/multi-shares-invalid-struct.json';
 import mockKeyShares from './mock-key-shares/multi-shares.json';
 import mockOldKeyShares from './mock-key-shares/old-shares.json';
+import { publicKeys as fixtureRsaKeys } from '../../Encryption/__test__/RsaKeys';
+import { createShares } from '../../share-pop/create';
+
+// Migrated for PoP: an empty collection has no valid v2.0.0 serialization, so
+// the string serialization assertions run on a valid, reader-verified PoP
+// collection; the incompatible-version test uses an unsupported version, since
+// v2.0.0 is now the PoP file version.
+const validPoPCollection = async () => {
+  const created = await createShares({
+    validatorSecretKey:
+      '0x1f8bc2a6f0cd5c6b5ef4d1a2c3b4a5968778695a4b3c2d1e0f1a2b3c4d5e6f70',
+    operators: fixtureRsaKeys.map((operatorKey, i) => ({
+      id: i + 1,
+      operatorKey,
+    })),
+    ownerAddress: '0x81592c3de184a3e2c0dcb5a261bc107bfa91f494',
+    nonce: 1,
+    network: 'hoodi',
+  });
+  const item = await KeySharesItem.fromJson(created);
+  expect(item.error).toBeUndefined();
+  return new KeyShares([item]);
+};
 
 describe('KeyShares.fromJson/toJson', () => {
   it('should initialize with passed KeySharesItems', () => {
@@ -79,8 +102,8 @@ describe('KeyShares.fromJson/toJson', () => {
     expect(keyShares.list()).toContain(item);
   });
 
-  it('should serialize to JSON', () => {
-    const keyShares = new KeyShares();
+  it('should serialize to JSON', async () => {
+    const keyShares = await validPoPCollection();
     const json = keyShares.toJson();
     expect(json).toBeDefined();
     expect(typeof json).toBe('string');
@@ -106,7 +129,7 @@ describe('KeyShares.fromJson/toJson', () => {
   it('should throw error on version incompatibility', async () => {
     const incompatibleVersionJson = {
       ...mockKeyShares,
-      version: 'v2.0.0',
+      version: 'v3.0.0',
     };
     await expect(KeyShares.fromJson(incompatibleVersionJson)).rejects.toThrow(
       /does not have the same version.*as supported by ssv-keys/,

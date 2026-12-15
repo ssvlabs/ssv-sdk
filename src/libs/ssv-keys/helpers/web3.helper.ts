@@ -1,5 +1,5 @@
 import { keccak256, toBytes, fromHex } from 'viem';
-import bls from '../BLS';
+import bls, { ensureBls } from '../BLS';
 import { SingleSharesSignatureInvalid } from '../exceptions/bls';
 
 /**
@@ -24,7 +24,7 @@ const hexArrayToBytes = (hexArr: string[]): Buffer => {
  * @param {string} privateKeyHex - Hexadecimal representation of the private key.
  * @returns {Promise<string>} - A promise that resolves to the BLS signature in hexadecimal format.
  *
- * The function initializes the BLS library if needed, deserializes the private key from a hexadecimal string,
+ * The function awaits the shared BLS initialization, deserializes the private key from a hexadecimal string,
  * computes the Keccak-256 hash of the data, signs the hashed data using the deserialized private key,
  * and returns the signature in hexadecimal format, prefixed with '0x'.
  */
@@ -32,9 +32,7 @@ const buildSignature = async (
   dataToSign: string,
   privateKeyHex: string,
 ): Promise<string> => {
-  if (!bls.deserializeHexStrToSecretKey) {
-    await bls.init(bls.BLS12_381);
-  }
+  await ensureBls();
   const privateKey = bls.deserializeHexStrToSecretKey(
     privateKeyHex.replace('0x', ''),
   );
@@ -55,7 +53,7 @@ const buildSignature = async (
  * @throws {SingleSharesSignatureInvalid} - Throws an error if the signature is invalid.
  * @returns {Promise<void>} - Resolves when the signature is successfully verified.
  *
- * The function initializes the BLS library if needed, deserializes the public key and signature from hexadecimal strings,
+ * The function awaits the shared BLS initialization, deserializes the public key and signature from hexadecimal strings,
  * computes the Keccak-256 hash of the signed data, and verifies the signature using the deserialized public key.
  */
 const validateSignature = async (
@@ -63,6 +61,7 @@ const validateSignature = async (
   signatureHex: string,
   publicKey: string,
 ): Promise<void> => {
+  await ensureBls();
   const blsPublicKey = bls.deserializeHexStrToPublicKey(
     publicKey.replace('0x', ''),
   );
@@ -84,9 +83,7 @@ const validateSignature = async (
 export const privateToPublicKey = async (
   privateKey: string,
 ): Promise<string> => {
-  if (!bls.deserializeHexStrToSecretKey) {
-    await bls.init(bls.BLS12_381);
-  }
+  await ensureBls();
   return `0x${bls.deserializeHexStrToSecretKey(privateKey.replace('0x', '')).getPublicKey().serializeToHexStr()}`;
 };
 

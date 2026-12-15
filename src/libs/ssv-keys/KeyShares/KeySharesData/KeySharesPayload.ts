@@ -3,6 +3,7 @@ import { hexArrayToBytes } from '../../helpers/web3.helper';
 import { IsNumber, IsString, Length, validateSync } from 'class-validator';
 import { PublicKeyValidator } from './validators';
 
+import type { ShareRegistrationMetadata } from '../../share-pop/metadata';
 import type {
   IEncryptShare,
   IKeySharesPartialPayload,
@@ -23,6 +24,13 @@ export class KeySharesPayload implements IKeySharesPayload {
 
   @IsNumber({}, { each: true })
   public operatorIds!: number[];
+
+  /**
+   * Registration metadata: the owner, nonce, chain ID and contract a generated
+   * payload was signed for (set by `sdk.utils.generateKeyShares`). Declared
+   * without an initializer, so other payloads keep their exact shape.
+   */
+  declare public registration?: ShareRegistrationMetadata;
 
   /**
    * Converts arrays of public and private keys to a single hexadecimal string.

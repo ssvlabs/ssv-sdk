@@ -6,6 +6,8 @@ export interface IKeySharesData {
   ownerAddress?: string | null;
   publicKey?: string | null;
   operators?: IOperatorData[] | null;
+  chainId?: number | null;
+  contractAddress?: string | null;
   update(data: IKeySharesPartialData): void;
   validate(): void;
   get operatorIds(): number[];
@@ -17,4 +19,6 @@ export interface IKeySharesPartialData {
   ownerAddress?: string | null;
   publicKey?: string | null;
   operators?: IOperator[] | null;
+  chainId?: number | null;
+  contractAddress?: string | null;
 }

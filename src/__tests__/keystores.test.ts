@@ -1,30 +1,50 @@
+import { contracts, hoodi } from '@/config/chains';
 import { operators } from '@/mock';
 import { createMockConfig } from '@/mock/config';
 import keystores from '@/mock/keystores.json';
 import { SSVSDK } from '@/sdk';
-import hre from 'hardhat';
-import { initializeContract } from 'hardhat/contract-helpers';
+import {
+  createPublicClient,
+  custom,
+  getAddress,
+  hexToBytes,
+  type Hex,
+  type PublicClient,
+} from 'viem';
 import { describe, expect, it } from 'vitest';
+
+// Migrated for PoP: the Hardhat pair is replaced by a Hoodi-configured local
+// fixture with an offline client, so the same entry point still returns an
+// array with the three fields, now in the PoP layout with the four recorded
+// registration values.
+const OWNER = '0xe25583099ba105d9ec0a67f5ae86d90e50036425';
 
 describe('SSV Keys', () => {
   it(
     'can extract keys from keystore',
     async () => {
-      const { ssvNetwork, ssvNetworkViews, ssvToken } =
-        await initializeContract();
-      const publicClient = await hre.viem.getPublicClient();
-      const wallets = await hre.viem.getWalletClients();
+      const requests: unknown[] = [];
+      const publicClient = createPublicClient({
+        chain: hoodi,
+        transport: custom({
+          request: async (request: unknown) => {
+            requests.push(request);
+            throw new Error('offline test: no RPC');
+          },
+        }),
+      }) as unknown as PublicClient;
+      // The test mock api (src/mock/api.ts) starts `publicClient.watchEvent`
+      // when the config is built; neutralize it so every recorded request
+      // comes from the SDK path under test.
+      (publicClient as unknown as { watchEvent: () => () => void }).watchEvent =
+        () => () =>
+          undefined;
 
       const sdk = new SSVSDK(
         createMockConfig({
-          addresses: {
-            setter: ssvNetwork.address,
-            getter: ssvNetworkViews.address,
-            token: ssvToken.address,
-          },
+          addresses: contracts[hoodi.id],
           publicClient,
-          walletClient: wallets[0],
-          chain: publicClient.chain,
+          chain: hoodi,
         }),
       );
 
@@ -33,7 +53,7 @@ describe('SSV Keys', () => {
         keystorePassword: '123123123',
         operatorKeys: operators.keys,
         operatorIds: operators.ids.map((id) => Number(id)),
-        ownerAddress: wallets[0].account.address,
+        ownerAddress: OWNER,
         nonce: 1,
       });
 
@@ -46,6 +66,21 @@ describe('SSV Keys', () => {
           operatorIds: operators.ids.map((id) => Number(id)),
         }),
       );
+
+      // Added by the migration: PoP layout and recorded metadata.
+      expect(extracted).toHaveLength(1);
+      expect(hexToBytes(extracted[0].sharesData as Hex).length).toBe(
+        96 + 400 * operators.ids.length,
+      );
+      expect(
+        (extracted[0] as unknown as { registration: unknown }).registration,
+      ).toEqual({
+        ownerAddress: getAddress(OWNER),
+        ownerNonce: 1,
+        chainId: 560048,
+        contractAddress: '0x80b1D93D1b27d0C2f6Bf11F8A29337537De575d2',
+      });
+      expect(requests).toHaveLength(0);
     },
     {
       timeout: 60000,

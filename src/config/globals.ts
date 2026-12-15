@@ -7,10 +7,11 @@ export const globals = {
     DECA_CLUSTER: 10,
     TRISKAIDEKA_CLUSTER: 13,
   } as const,
+  /** PoP batch limits per registration transaction, by cluster size. */
   FIXED_VALIDATORS_COUNT_PER_CLUSTER_SIZE: {
-    QUAD_CLUSTER: 80,
+    QUAD_CLUSTER: 65,
     SEPT_CLUSTER: 40,
-    DECA_CLUSTER: 30,
+    DECA_CLUSTER: 28,
     TRISKAIDEKA_CLUSTER: 20,
   },
   BLOCKS_PER_DAY: 7200n,

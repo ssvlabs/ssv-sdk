@@ -5,6 +5,23 @@ import type {
   IKeySharesPartialPayload,
   IOperator,
 } from '@/libs/ssv-keys/interfaces';
+import {
+  fileItemOf,
+  KeySharesFileError,
+  ownedInput,
+  LEGACY_WRITE_REFUSAL,
+  payloadLayout,
+  POP_FILE_VERSION,
+  preparePoPItem,
+  writerContextProblem,
+  type PoPFileItem,
+} from '@/libs/ssv-keys/share-pop/file';
+import {
+  snapshotPayload,
+  type SharePoPSnapshot,
+} from '@/libs/ssv-keys/share-pop/metadata';
+import { resolveShareNetworkByInstance } from '@/libs/ssv-keys/share-pop/networks';
+import { verifySharePoP } from '@/libs/ssv-keys/share-pop/verify';
 import { isKeySharesItem } from '@/utils';
 
 export type KeySharesFileShare = {
@@ -13,9 +30,9 @@ export type KeySharesFileShare = {
 };
 
 type SerializedKeySharesFile = {
-  version: 'v1.1.0';
+  version: typeof POP_FILE_VERSION;
   createdAt: string;
-  shares: KeySharesFileShare[];
+  shares: PoPFileItem[];
 };
 
 type WriteKeysharesFileArgs = {
@@ -60,7 +77,7 @@ const toWebappOperatorKey = (operatorKey: string) => {
 
 const buildOperatorMap = async (
   config: ConfigReturnType,
-  shares: Array<KeySharesItem | KeySharesFileShare | IKeySharesPartialPayload>,
+  payloadOperatorIds: number[][],
   providedOperators?: IOperator[],
 ) => {
   if (providedOperators) {
@@ -75,14 +92,11 @@ const buildOperatorMap = async (
     );
   }
 
-  const payloadShares = shares.filter(isPayloadOnlyShare);
-  if (!payloadShares.length) {
+  if (!payloadOperatorIds.length) {
     return new Map<number, IOperator>();
   }
 
-  const uniqueOperatorIds = [
-    ...new Set(payloadShares.flatMap((share) => share.operatorIds)),
-  ];
+  const uniqueOperatorIds = [...new Set(payloadOperatorIds.flat())];
   const { operators } = await config.api.getOperators({
     operatorIds: uniqueOperatorIds.map(String),
   });
@@ -104,18 +118,51 @@ const buildOperatorMap = async (
   );
 };
 
-const normalizeKeySharesItem = async (
+/** One input share, snapshotted and checked before any await. */
+type PreparedShare = {
+  snapshot: SharePoPSnapshot;
+  /** Complete for items; payloads still need their operators. */
+  fileItem?: PoPFileItem;
+};
+
+const legacyRefusal = (index: number) =>
+  new KeySharesFileError(
+    `writeKeysharesFile: keyshares item ${index} is in the legacy layout; ${LEGACY_WRITE_REFUSAL}`,
+  );
+
+const checkWriterContext = (
+  snapshot: SharePoPSnapshot,
+  index: number,
+  args: WriteKeysharesFileArgs,
+) => {
+  const problem = writerContextProblem(
+    snapshot.metadata,
+    index,
+    args.ownerAddress,
+    args.nonce,
+  );
+  if (problem) throw new KeySharesFileError(`writeKeysharesFile: ${problem}`);
+};
+
+/**
+ * Synchronous classification and snapshot of one share. A KeySharesItem or
+ * `{ data, payload }` object must be a PoP item with its complete recorded
+ * envelope; a payload with `registration` uses it; a genuinely bare payload
+ * (no own `registration`) takes the writer owner, `nonce + index` and the
+ * instance's network. Supplied writer context must equal recorded metadata.
+ */
+const prepareShare = (
+  config: ConfigReturnType,
   share: KeySharesItem | KeySharesFileShare | IKeySharesPartialPayload,
   index: number,
   args: WriteKeysharesFileArgs,
-  operatorMap: Map<number, IOperator>,
-) => {
-  if (isKeySharesItem(share)) {
-    return JSON.parse(share.toJson()) as KeySharesFileShare;
-  }
-
-  if (isKeySharesFileShare(share)) {
-    return share;
+): PreparedShare => {
+  if (isKeySharesItem(share) || isKeySharesFileShare(share)) {
+    const layout = payloadLayout((share as { payload: unknown }).payload);
+    if (layout === 'legacy') throw legacyRefusal(index);
+    const { snapshot, fileItem } = preparePoPItem(share);
+    checkWriterContext(snapshot, index, args);
+    return { snapshot, fileItem };
   }
 
   if (!isPayloadOnlyShare(share)) {
@@ -124,31 +171,57 @@ const normalizeKeySharesItem = async (
     );
   }
 
+  const layout = payloadLayout(share);
+  if (layout === 'legacy') throw legacyRefusal(index);
+  if (layout !== 'pop') {
+    throw new KeySharesFileError(
+      `writeKeysharesFile: keyshares item ${index} shares data fit neither layout for its operator count`,
+    );
+  }
+
+  const recorded = snapshotPayload(share);
+  if (recorded) {
+    checkWriterContext(recorded, index, args);
+    return { snapshot: recorded };
+  }
+
   if (!args.ownerAddress || typeof args.nonce !== 'number') {
     throw new Error(
       'writeKeysharesFile requires ownerAddress and nonce when shares contain payload-only keyshares.',
     );
   }
+  const network = resolveShareNetworkByInstance(
+    config?.chain?.id,
+    config?.contractAddresses?.setter,
+  );
+  const snapshot = snapshotPayload({
+    sharesData: share.sharesData,
+    publicKey: share.publicKey,
+    operatorIds: share.operatorIds,
+    registration: {
+      ownerAddress: args.ownerAddress,
+      ownerNonce: args.nonce + index,
+      chainId: network.chainId,
+      contractAddress: network.contractAddress,
+    },
+  }) as SharePoPSnapshot;
+  return { snapshot };
+};
 
-  const operators = share.operatorIds.map((operatorId) => {
-    const operator = operatorMap.get(operatorId);
+const payloadFileItem = (
+  snapshot: SharePoPSnapshot,
+  operatorMap: Map<number, IOperator>,
+): PoPFileItem => {
+  const operators = snapshot.context.operatorIds.map((operatorId) => {
+    const operator = operatorMap.get(Number(operatorId));
     if (!operator) {
       throw new Error(
         `writeKeysharesFile could not resolve operator ${operatorId} for the webapp keyshares format.`,
       );
     }
-    return operator;
+    return { id: Number(operatorId), operatorKey: operator.operatorKey };
   });
-
-  return {
-    data: {
-      ownerAddress: args.ownerAddress,
-      ownerNonce: args.nonce + index,
-      publicKey: share.publicKey,
-      operators,
-    },
-    payload: share,
-  } satisfies KeySharesFileShare;
+  return fileItemOf(snapshot, operators);
 };
 
 const getParentDirectory = (filePath: string) => {
@@ -178,14 +251,33 @@ export const writeKeysharesFile = async (
     );
   }
 
-  const operatorMap = await buildOperatorMap(config, shares, args.operators);
-  const normalizedShares = await Promise.all(
-    shares.map((share, index) =>
-      normalizeKeySharesItem(share, index, args, operatorMap),
-    ),
+  // Every share is snapshotted and checked before the first await, so later
+  // caller mutation cannot reach the output; then every snapshot is fully
+  // verified; only then are operators resolved and the file written.
+  const prepared = shares.map((share, index) =>
+    prepareShare(config, share, index, args),
+  );
+  // Supplied operators and the payload operator IDs for the lookup are also
+  // taken before the first await.
+  const providedOperators =
+    args.operators === undefined ? undefined : ownedInput(args.operators);
+  const payloadOperatorIds = prepared
+    .filter(({ fileItem }) => fileItem === undefined)
+    .map(({ snapshot }) => snapshot.context.operatorIds.map(Number));
+  for (const { snapshot } of prepared) {
+    await verifySharePoP(snapshot.sharesData, snapshot.context);
+  }
+  const operatorMap = await buildOperatorMap(
+    config,
+    payloadOperatorIds,
+    providedOperators,
+  );
+  const normalizedShares = prepared.map(
+    ({ snapshot, fileItem }) =>
+      fileItem ?? payloadFileItem(snapshot, operatorMap),
   );
   const keySharesFile: SerializedKeySharesFile = {
-    version: 'v1.1.0',
+    version: POP_FILE_VERSION,
     createdAt: new Date().toISOString(),
     shares: normalizedShares,
   };
