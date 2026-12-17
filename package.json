@@ -13,6 +13,10 @@
     "type": "git",
     "url": "git+https://github.com/ssvlabs/ssv-sdk.git"
   },
+  "homepage": "https://github.com/ssvlabs/ssv-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/ssvlabs/ssv-sdk/issues"
+  },
   "files": [
     "dist"
   ],
