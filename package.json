@@ -9,28 +9,34 @@
     "ssv-keys",
     "keyshares"
   ],
-  "repository": "https://github.com/ssvlabs/ssv-sdk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ssvlabs/ssv-sdk.git"
+  },
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "./dist/main.js",
   "module": "./dist/main.mjs",
   "types": "./dist/main.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/main.d.ts",
       "import": "./dist/main.mjs",
-      "require": "./dist/main.js",
-      "types": "./dist/main.d.ts"
+      "require": "./dist/main.js"
     },
     "./utils": {
+      "types": "./dist/utils/index.d.ts",
       "import": "./dist/utils.mjs",
-      "require": "./dist/utils.js",
-      "types": "./dist/utils/index.d.ts"
+      "require": "./dist/utils.js"
     },
     "./keys": {
+      "types": "./dist/libs/ssv-keys/index.d.ts",
       "import": "./dist/keys.mjs",
-      "require": "./dist/keys.js",
-      "types": "./dist/libs/ssv-keys/index.d.ts"
+      "require": "./dist/keys.js"
     }
   },
   "scripts": {
@@ -39,13 +45,12 @@
     "codegen": "graphql-codegen",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
-    "v-pub-tarball": "npm publish --dry-run",
     "type-check": "tsc --noEmit",
     "type:perf": "tsc --extendedDiagnostics",
-    "release": "release-it",
     "commit": "git-cz",
     "lint-staged": "pnpm run type-check && pnpm vitest run && lint-staged",
-    "prepare": "husky && pnpm run build"
+    "prepare": "husky",
+    "verify-pack": "node scripts/verify-pack.mjs"
   },
   "lint-staged": {
     "src/**/*.{ts,tsx,js,json}": [
@@ -70,7 +75,6 @@
     "@openzeppelin/contracts-upgradeable": "4.9.6",
     "@openzeppelin/hardhat-upgrades": "3.9.1",
     "@parcel/watcher": "2.5.1",
-    "@release-it/conventional-changelog": "10.0.5",
     "@rollup/plugin-alias": "5.1.1",
     "@rollup/plugin-commonjs": "28.0.9",
     "@rollup/plugin-json": "6.1.0",
@@ -98,13 +102,11 @@
     "husky": "9.1.7",
     "lint-staged": "15.5.2",
     "prettier": "3.8.1",
-    "release-it": "19.0.6",
     "rollup": "4.59.0",
     "rollup-plugin-delete": "2.2.0",
     "rollup-plugin-dts": "6.3.0",
     "rollup-plugin-tsconfig-paths": "1.5.2",
     "rollup-plugin-typescript2": "0.36.0",
-    "semantic-release": "23.1.1",
     "semver": "7.7.3",
     "typescript": "5.8.3",
     "vite": "5.4.21",
@@ -134,6 +136,7 @@
   "engines": {
     "node": ">=22"
   },
+  "packageManager": "pnpm@10.20.0",
   "dependencies": {
     "@graphql-typed-document-node/core": "^3.2.0",
     "@safe-global/protocol-kit": "5.2.22",
@@ -148,5 +151,5 @@
     "viem": "^2.21.30",
     "zod": "^3.23.8"
   },
-  "license": "SEE LICENSE IN LICENCE FILE"
+  "license": "SEE LICENSE IN LICENSE"
 }
