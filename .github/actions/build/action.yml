@@ -1,0 +1,71 @@
+name: Build and pack
+description: Install, check, test, build and pack the SDK. CI and the release workflow share it, so a release is built the same way a pull request is checked.
+
+inputs:
+  cache:
+    description: Restore and save the pnpm store. Keep it off for release builds.
+    default: 'false'
+  expect-version:
+    description: Version the packed tarball must carry. Empty skips the check.
+    default: ''
+
+outputs:
+  tarball:
+    description: Absolute path of the packed tarball
+    value: ${{ steps.pack.outputs.tarball }}
+  sha256:
+    description: SHA-256 of the packed tarball
+    value: ${{ steps.pack.outputs.sha256 }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install pnpm
+      uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+    - name: Set up Node.js
+      uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+      with:
+        node-version-file: .node-version
+        cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
+        package-manager-cache: false
+
+    - name: Install dependencies
+      shell: bash
+      env:
+        HUSKY: '0'
+      run: pnpm install --frozen-lockfile
+
+    - name: Type check
+      shell: bash
+      run: pnpm type-check
+
+    - name: Compile hardhat artifacts
+      shell: bash
+      run: pnpm exec hardhat compile
+
+    - name: Run tests with coverage
+      shell: bash
+      run: pnpm test:coverage
+
+    - name: Build
+      shell: bash
+      run: pnpm build
+
+    - name: Pack and verify the tarball
+      id: pack
+      shell: bash
+      env:
+        EXPECT_VERSION: ${{ inputs.expect-version }}
+      run: |
+        dest="$RUNNER_TEMP/npm-pack"
+        rm -rf "$dest" && mkdir -p "$dest"
+        npm pack --ignore-scripts --pack-destination "$dest" >/dev/null
+        tarball="$(find "$dest" -maxdepth 1 -name '*.tgz' -print -quit)"
+        if [ -n "$EXPECT_VERSION" ]; then
+          node scripts/verify-pack.mjs "$tarball" --expect-version "$EXPECT_VERSION"
+        else
+          node scripts/verify-pack.mjs "$tarball"
+        fi
+        echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+        echo "sha256=$(sha256sum "$tarball" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"

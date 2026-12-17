@@ -32,3 +32,6 @@ dist
 
 # Checkpointed run directories: local only, never committed
 /plans/
+
+# TypeScript incremental build state
+*.tsbuildinfo

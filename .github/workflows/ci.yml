@@ -1,53 +1,33 @@
 name: CI
 
+# pull_request (never pull_request_target): a pull request from a fork runs with a
+# read-only token and no secrets.
 on:
+  pull_request:
   push:
+    branches:
+      - main
+      - 'version/**'
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pr-checks:
     name: Pull Request Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v6.0.2 # v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6.3.0 # v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          node-version: '22'
+          persist-credentials: false
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v5.0.0
+      - name: Build, test and pack
+        uses: ./.github/actions/build
         with:
-          version: 10.20.0
-
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Setup pnpm cache
-        uses: actions/cache@v5.0.4 # v4
-        with:
-          path: ~/.pnpm-store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Type check
-        run: pnpm type-check
-
-      - name: Compile hardhat artifacts
-        run: npx hardhat compile
-
-      - name: Run tests with coverage
-        run: pnpm test:coverage
-
-      - name: Build
-        run: pnpm build
+          cache: 'true'
