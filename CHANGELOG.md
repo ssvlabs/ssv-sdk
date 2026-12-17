@@ -1,4 +1,13 @@
-# 2.0.0-hoodi.0 (2026-12-03)
+# Changelog
+
+## [2.0.0-hoodi.1](https://github.com/ssvlabs/ssv-sdk/compare/v2.0.0-hoodi.0...v2.0.0-hoodi.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* add homepage and issue links to the package metadata ([#147](https://github.com/ssvlabs/ssv-sdk/issues/147)) ([45d8073](https://github.com/ssvlabs/ssv-sdk/commit/45d80735bfd7ef3bce00622a69ac562e497a22b4))
+
+## 2.0.0-hoodi.0 (2026-12-03)
 
 This version produces the share proof-of-possession (PoP) layout for `sharesData`: every share carries a proof signed by its share key. SSV nodes reject this layout before the network's fork. For nodes before the fork, use `@ssv-labs/ssv-sdk` 1.1.1, which produces the previous layout. This pre-release supports Hoodi and Hoodi stage only. It is published under the npm tag `hoodi` and is installed on purpose with `npm i @ssv-labs/ssv-sdk@hoodi`; a plain install and every version range keep resolving to 1.1.1.
 
@@ -38,7 +47,7 @@ This version produces the share proof-of-possession (PoP) layout for `sharesData
 
 - describe the pre-release, the `hoodi` install tag and the move to `createShares` in `README.md`
 
-# 1.1.1 (2026-12-14)
+## 1.1.1 (2026-12-14)
 
 ### Fixes
 
@@ -50,7 +59,7 @@ This version produces the share proof-of-possession (PoP) layout for `sharesData
 - update dependencies, including `lodash-es` to `^4.18.1` (GHSA-r5fr-rjxr-66jc, GHSA-f23m-r3pf-42rh)
 - resolve existing lint errors and apply Prettier 3.8.1 formatting
 
-# 1.1.0 (2026-08-10)
+## 1.1.0 (2026-08-10)
 
 ### Features
 
@@ -71,7 +80,7 @@ This version produces the share proof-of-possession (PoP) layout for `sharesData
 
 - correct the `isConfig` comment to not overclaim nested validation
 
-# 1.0.2 (2026-05-21)
+## 1.0.2 (2026-05-21)
 
 ### Features
 
@@ -98,14 +107,14 @@ This version produces the share proof-of-possession (PoP) layout for `sharesData
 - clarify webapp operator key format checks
 - update broken README logo asset
 
-# 1.0.1 (2026-04-20)
+## 1.0.1 (2026-04-20)
 
 ### Fixes
 
 - restore `sdk.api.getClusterSnapshot` as a deprecated alias to `sdk.api.toSolidityCluster` for `0.1.x` compatibility
 - add explicit API method name mapping for `0.1.x` vs `1.x` in `README.md`
 
-# 1.0.0 (2026-02-12)
+## 1.0.0 (2026-02-12)
 
 ### Features
 
@@ -130,7 +139,7 @@ This version produces the share proof-of-possession (PoP) layout for `sharesData
 
 - standardize code style (semicolons, single quotes)
 
-# 0.2.0 (2024-04-17)
+## 0.2.0 (2024-04-17)
 
 ### Features
 
